@@ -93,7 +93,7 @@ img.av{object-fit:cover;border-radius:10px;width:40px;height:52px}
 .pbar{display:none;padding:2px 8px 10px;border-bottom:1px solid #23242a;margin-bottom:10px}.pbar.on{display:block}.pbar .pills{margin-top:2px}.pbar .pill{cursor:pointer}
 .pbar .rvm{margin-top:10px}.crc.reg .pbar{border-color:var(--line)}
 .crc.reg .pbar .pill,.crc.reg .pbar .rvm div{background:var(--bg);border-color:var(--line);color:var(--ink)}.crc.reg .pbar .rvm b{color:var(--ink)}.crc.reg .pbar .pill.on .lb{color:var(--ink)}
-.crc.reg .pbar .bot.hi{color:#8a1d29}.crc.reg .pbar .bot.md{color:#7a4510}.crc.reg .pbar .bot.lo{color:#0f5c43}
+.crc.reg .pbar .bot.hi{color:#8a1d29}.crc.reg .pbar .bot.md{color:#7a4510}.crc.reg .pbar .bot.lo{color:#0f5c43}.crc.reg .pbar .bot.wt{color:var(--ink)}
 .crc.rv{background:#111216;border:1px solid #23242a}
 .crc.rv .crx,.crc.rv .crf{display:block}.crc.rv .rd{display:none}.crc.rv #t1{color:#8d8f97;font-weight:400;font-size:12.5px}
 .crx{padding:2px 8px 12px;border-bottom:1px solid #23242a;margin-bottom:10px}
@@ -120,6 +120,7 @@ img.av{object-fit:cover;border-radius:10px;width:40px;height:52px}
 .bot.hi{background:linear-gradient(90deg,rgba(255,92,108,.24),rgba(255,92,108,.07));color:#ffd5d9}
 .bot.md{background:linear-gradient(90deg,rgba(240,164,88,.22),rgba(240,164,88,.06));color:#ffe3c6}
 .bot.lo{background:linear-gradient(90deg,rgba(63,207,159,.18),rgba(63,207,159,.05));color:#cff5e8}
+.bot.wt{background:#1d1e23;color:#c9cad0}
 .bot b{font-weight:600}.bot a{color:inherit;font-weight:600;cursor:pointer;text-decoration:none}
 /* graph cards: CR Mod POV (dark) is the default, .reg is the regular graph */
 .crc{background:#1c1c1e;color:#e9eaee;border-radius:14px;padding:12px 8px 8px;margin-bottom:12px;position:relative}
@@ -680,7 +681,14 @@ function prep(){clearInterval(timer);read();rows=sim(cur,S[cur],t0());const s=S[
 // preset bot check: the same radar Live reels use, on views against likes, comments and shares up to the scan shown
 function presetJudge(){if(cur>=5||!window._plog)return null;const L=window._plog.slice(0,shown+1);if(L.length<6)return null;const l=L[L.length-1];
  return radar(L.map(a=>({t:Date.parse(a[0])/60000,c:a[1]})),radOpt({eng:{l:l[2],c:l[3],s:l[4]},series:serOf(L),step:false}))}
-function renderPbar(){const el=$('pbar');if(cur>=5||!window._plog||!rows.length){el.classList.remove('on');el.innerHTML='';el._h='';return}el.classList.add('on');
+// live reel still collecting data (under 9 view changes or 6 h): no review card yet, so show the engagement numbers here
+function livePbar(el){const s=LV.cur,pts=livePts(LV.logs[LV.sel]||[],s),v=pts.length?pts[pts.length-1].v:null;if(!v){el.classList.remove('on');el.innerHTML='';el._h='';return}el.classList.add('on');
+ const V=v[1],er=erCR(v),rw=extRows(logRows(LV.logs[LV.sel]||[]),s),spanM=rw.length?rw[rw.length-1].t-rw[0].t:0;
+ const html=`<div class="pills">${[['views',ICO.eye,'Views',ck(V)],['likes',ICO.heart,'Likes',ck(v[2])],['comments',ICO.cmt,'Comments',ck(v[3])],['shares',ICO.shr,'Shares',ck(v[4])],['eng',ICO.er,'Engagement',er==null?'—':(er*100).toFixed(1)+'%']].map(p=>`<button class="pill${pillM==p[0]?' on':''}" data-m="${p[0]}" title="Show the ${p[2].toLowerCase()} graph">${p[1]}<span class="lb">${p[2]}</span><b>${p[3]}</b></button>`).join('')}</div>
+ <div class="rvm"><div>Engagement<b>${er==null?'—':(er*100).toFixed(1)+'%'}</b></div><div>Likes to views<b>${V>0&&v[2]!=null?(v[2]/V*100).toFixed(1)+'%':'—'}</b></div><div>Saves<b>${ck(v[5])}</b></div><div>Reach<b>${ck(v[6])}</b></div></div>
+ <div class="bot wt"><span>● <b>Live bot detection</b> · collecting data: ${rw.length} view change${rw.length==1?'':'s'} over ${dur2(spanM)} <span class="tr">· the verdict starts at 9 view changes and 6 h of readings</span></span></div>`;
+ if(el._h!==html){el.innerHTML=html;el._h=html;el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{pillM=b.dataset.m;render()})}}
+function renderPbar(){const el=$('pbar');if(cur==7&&LV.cur&&!window._exr)return livePbar(el);if(cur>=5||!window._plog||!rows.length){el.classList.remove('on');el.innerHTML='';el._h='';return}el.classList.add('on');
  const l=window._plog[Math.min(shown,window._plog.length-1)],V=l[1],er=V>0?(l[2]+l[3]+l[4])/V:null,R=presetJudge(),rk=!R||R.err?'':R.tier=='Low'?'lo':R.tier=='Medium'?'md':'hi';
  const html=`<div class="pills">${[['views',ICO.eye,'Views',ck(V)],['likes',ICO.heart,'Likes',ck(l[2])],['comments',ICO.cmt,'Comments',ck(l[3])],['shares',ICO.shr,'Shares',ck(l[4])],['eng',ICO.er,'Engagement',er==null?'—':(er*100).toFixed(1)+'%']].map(p=>`<button class="pill${pillM==p[0]?' on':''}" data-m="${p[0]}" title="Show the ${p[2].toLowerCase()} graph">${p[1]}<span class="lb">${p[2]}</span><b>${p[3]}</b></button>`).join('')}</div>
  <div class="rvm"><div>Engagement<b>${er==null?'—':(er*100).toFixed(1)+'%'}</b></div><div>Likes to views<b>${V>0?(l[2]/V*100).toFixed(1)+'%':'—'}</b></div></div>
