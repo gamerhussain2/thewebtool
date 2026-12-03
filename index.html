@@ -423,6 +423,9 @@ function radar(pts,opt){opt=opt||{};
  const w=Math.max(60,span*.1);let m=0,mt=T0;
  P.forEach(p=>{const a=(at(p.t+w)-p.c)/G,b=(p.c-at(p.t-w))/G;if(a>m){m=a;mt=p.t}if(b>m){m=b;mt=p.t-w}});
  const quiet=(at(mt)-C0)/G,qs=m>.6&&quiet<.05&&mt-T0>span*.1;
+ //   Instagram's first push: the burst starts at the first reading of a reel tracked from (near) posting. Before 48 h it does not count as
+ //   'the curve looks off' for the engagement signal (owner's organic reels get 85-98% of their first-day views in the first hour at 1-3% engagement).
+ const push=!qs&&mt-T0<=30&&C0<.2*Fv?1-clip((span-1440)/1440):0;
  add(qs?'burstq':'burst','Burst',(qs?1:(m-.35)/.35)*clip(span/1440),qs?.9:.45,Math.round(m*100)+'% of views in '+dur2(w),Math.round(m*100)+'% of the views arrived within '+dur2(w)+(quiet<.05&&mt-T0>span*.1?', after a quiet start':'')+'. Organic reels spread their growth out.');
  // 2 dead stop: views reach 99% and stay flat, and the climb did not slow down before stopping
  let t99=P.find(p=>p.c>=C0+.99*G).t;const tail=(Te-t99)/span,g0=t99-T0,w2=Math.max(30,g0*.15);
@@ -446,7 +449,7 @@ function radar(pts,opt){opt=opt||{};
  add('even','Too even',evS,.5,evV,'Views kept arriving at almost the same speed for '+evV.split(' over ').pop()+', with no slowdown and almost no ups and downs. Organic reels slow down after Instagram\'s first push and swing with the audience\'s day; a paid drip-feed runs at a set speed.');
  // 5 engagement rate from totals. Low engagement counts in full only when the views curve itself looks off:
  //   CR approved kgcteam (0.3%) and aljayjoe (2.5%) whose curves were smooth, but flagged jadeabanto (0.1%) and pulk1m (1.3%) whose curves were uneven.
- if(opt.eng){const er=((opt.eng.l||0)+(opt.eng.c||0)+(opt.eng.s||0))/Fv,shape=1-S.reduce((p,x)=>p*(1-x.w*x.s),1),gate=Math.max(clip(shape/.2),Fv>=2000?clip((.002-er)/.0015):0);
+ if(opt.eng){const er=((opt.eng.l||0)+(opt.eng.c||0)+(opt.eng.s||0))/Fv,shape=1-S.reduce((p,x)=>p*(1-x.w*x.s*(x.k=='burst'?1-push:1)),1),gate=Math.max(clip(shape/.2),Fv>=2000?clip((.002-er)/.0015):0);
   add('eng','Engagement',gate*(.06-er)/.05,.75,(er*100).toFixed(1)+'%'+(gate<1&&er<.06?' (views curve looks natural, counted at '+Math.round(gate*100)+'%)':''),'Engagement is only '+(er*100).toFixed(1)+'% of views. Bought views rarely come with likes, comments and shares.'+(gate<1&&er<.06?' The views curve itself looks natural, so this counts for less (CR approved smooth clips with low engagement).':''))}
  // 6 lockstep + engagement falling behind (needs likes/comments/shares over time)
  if(opt.series){let best=0,lag=0,nm='';['likes','comments','shares'].forEach(k=>{const s=(opt.series[k]||[]).filter(p=>p.c!=null).sort((a,b)=>a.t-b.t);if(s.length<5)return;const e0=s[0].c,eF=s[s.length-1].c;if(eF-e0<10)return;
@@ -489,12 +492,17 @@ function radar(pts,opt){opt=opt||{};
  //   AND almost no real engagement: 1% or lower, counted in full. Lockstep alone is not enough: organic likes also stop when views stop.
  //   Of 15 CR cases only Steve (rejected + banned) locks.
  const sg=k=>{const x=S.find(y=>y.k==k);return x?x.s:0},erL=opt.eng?((opt.eng.l||0)+(opt.eng.c||0)+(opt.eng.s||0))/Fv:null,lockShape=sg('burstq')>=.9||(sg('burst')>=.9&&sg('stop')>=.9),lockEng=erL!=null&&erL<=.01&&sg('eng')>=.99;
- const locked=tier=='High'&&span>=2880&&G>=1000&&score>=(cut.lock||95)&&lockShape&&lockEng;
+ // second way to lock: likes (or comments) fell a quarter or more below their peak and STAYED down for the last 24 h. Organic reels lose a handful to unlikes;
+ //   a fall like this is Instagram removing bought likes (owner's botted reels 7a97e9b7 −36%, c1600705 −43%; none of 34 organic reels lost a single like).
+ let gone=null;{const sr=opt.series||{};for(const k of ['likes','comments']){const a=(sr[k]||[]).filter(x=>x&&x.c!=null&&x.t!=null).sort((x,y)=>x.t-y.t);if(a.length<5)continue;
+   const pk=Math.max(...a.map(x=>x.c)),last=a[a.length-1],tl=a.filter(x=>x.t>=last.t-1440);
+   if(pk>=50&&pk-last.c>=20&&(pk-last.c)/pk>=.25&&last.t-a.find(x=>x.c==pk).t>=1440&&tl.length>=3&&tl.every(x=>x.c<=pk*.8)&&(!gone||(pk-last.c)/pk>gone.f))gone={k,pk,to:last.c,f:(pk-last.c)/pk}}}
+ const locked=tier=='High'&&span>=2880&&G>=1000&&score>=(cut.lock||95)&&((lockShape&&lockEng)||!!gone);
  // plain reason line for the mod: likes out of step first (CR's own wording), then a drop, else the strongest signal
  const rs=[],dS=S.find(x=>x.k=='dry'),oS=S.find(x=>x.k=='drop');
  if(tier!='Low'){if(dS&&dS.s>=.5&&dS.s*dS.w>=.4)rs.push('Likes out of step with views');if(oS&&oS.s>=.5&&drop)rs.push(drop.k[0].toUpperCase()+drop.k.slice(1)+' dropped from '+Math.round(drop.from).toLocaleString('en-US')+' to '+Math.round(drop.to).toLocaleString('en-US'));
   if(!rs.length){const top=S.filter(x=>x.s*x.w>=.12).sort((a,b)=>b.s*b.w-a.s*a.w)[0];if(top)rs.push(RPH[top.k]||top.label)}}
- return{score,tier,locked,lockWhy:locked?(sg('burstq')>=.9?'Views jumped suddenly after a quiet start':'Views arrived in one burst and stopped dead')+' with almost no real engagement. Locked: this clip cannot be approved.':'',early,span,signals:S,drop,reason:rs.join('; '),reasons:S.filter(x=>x.s*x.w>=.12).sort((a,b)=>b.s*b.w-a.s*a.w),G,Fv,C0,t99,
+ return{score,tier,locked,lockWhy:locked&&gone&&!(lockShape&&lockEng)?gone.k[0].toUpperCase()+gone.k.slice(1)+' fell from '+gone.pk+' to '+gone.to+' (−'+Math.round(gone.f*100)+'%) and stayed down: Instagram removed fake engagement. Locked: this clip cannot be approved.':locked?(sg('burstq')>=.9?'Views jumped suddenly after a quiet start':'Views arrived in one burst and stopped dead')+' with almost no real engagement. Locked: this clip cannot be approved.':'',early,span,signals:S,drop,reason:rs.join('; '),reasons:S.filter(x=>x.s*x.w>=.12).sort((a,b)=>b.s*b.w-a.s*a.w),G,Fv,C0,t99,
   msg:(()=>{const d=S.find(x=>x.k=='dry');if(tier=='High')return d&&d.s>=.5&&d.s*d.w>=.4?'Likes have been out of step with views, strong signs of bot activity':'Strong signs of bot activity on this clip';
   // CR's orange (Medium) line names what looked off and adds "not confirmed as bot activity"; green (Low) says "Worth a closer look"
   if(tier=='Medium'){const top=S.filter(x=>x.s*x.w>=.12).sort((a,b)=>b.s*b.w-a.s*a.w)[0];return((d&&d.s>=.5)||(top&&/^(eng|dry|lag|lock|steady)$/.test(top.k))?'Likes have been out of step with views':top&&top.k=='even'?'Views grew at an unnaturally even speed':'Views grew unevenly at times')+', not confirmed as bot activity'}return'Worth a closer look before you decide'})(),main:(()=>{const top=S.filter(x=>x.s*x.w>=.12).sort((a,b)=>b.s*b.w-a.s*a.w)[0];return top?top.label:''})()}}
