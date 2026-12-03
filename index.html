@@ -417,11 +417,12 @@ function radar(pts,opt){opt=opt||{};
  if(span<=0||G<=0)return{err:'No view growth yet.'};
  const at=t=>{if(t<=T0)return C0;if(t>=Te)return Fv;let lo=0,hi=P.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].t<=t)lo=m;else hi=m}const a=P[lo],b=P[hi];if(opt.step)return a.c;return b.t>a.t?a.c+(b.c-a.c)*(t-a.t)/(b.t-a.t):b.c};
  const S=[],WT=opt.w||{},add=(k,label,s,w,val,txt)=>S.push({k,label,s:clip(s),w:WT[k]!=null?WT[k]:w,val,txt});
- // 1 burst: biggest share of growth inside a window of 10% of the tracked time (at least 1 hour)
+ // 1 burst: biggest share of growth inside a window of 10% of the tracked time (at least 1 hour).
+ //   Eased in over the first 24 h: Instagram's first push to a test audience looks like a burst on a young organic reel.
  const w=Math.max(60,span*.1);let m=0,mt=T0;
  P.forEach(p=>{const a=(at(p.t+w)-p.c)/G,b=(p.c-at(p.t-w))/G;if(a>m){m=a;mt=p.t}if(b>m){m=b;mt=p.t-w}});
  const quiet=(at(mt)-C0)/G,qs=m>.6&&quiet<.05&&mt-T0>span*.1;
- add(qs?'burstq':'burst','Burst',qs?1:(m-.35)/.35,qs?.9:.45,Math.round(m*100)+'% of views in '+dur2(w),Math.round(m*100)+'% of the views arrived within '+dur2(w)+(quiet<.05&&mt-T0>span*.1?', after a quiet start':'')+'. Organic reels spread their growth out.');
+ add(qs?'burstq':'burst','Burst',(qs?1:(m-.35)/.35)*clip(span/1440),qs?.9:.45,Math.round(m*100)+'% of views in '+dur2(w),Math.round(m*100)+'% of the views arrived within '+dur2(w)+(quiet<.05&&mt-T0>span*.1?', after a quiet start':'')+'. Organic reels spread their growth out.');
  // 2 dead stop: views reach 99% and stay flat, and the climb did not slow down before stopping
  let t99=P.find(p=>p.c>=C0+.99*G).t;const tail=(Te-t99)/span,g0=t99-T0,w2=Math.max(30,g0*.15);
  const before=g0>0?((at(t99)-at(t99-w2))/w2)/((at(t99)-C0)/g0):0;
@@ -462,11 +463,12 @@ function radar(pts,opt){opt=opt||{};
   add('lock','Lockstep',best,.6,best>0?nm+' moves with views':'—','Likes, comments and shares follow views exactly and stop dead at the same moment, which is how bought engagement packages behave.');
   add('lag','Engagement fell behind',(lag-.3)/.4,.5,Math.round(lag*100)+'% of views after engagement stopped',Math.round(lag*100)+'% of the views arrived after likes, comments or shares had stopped growing.')}
  // 7 counts going down: real reels only lose a few likes/comments (unlikes, deleted comments) and views do not go down.
+ //   A dip that is back at its peak within 3 readings is Instagram's API flickering (seen on shares), not a removal, so it is ignored.
  //   A big fall below an earlier reading is how cheap bought engagement looks when Instagram removes it.
  let drop=null;{const sr=opt.series||{},src={views:sr.views&&sr.views.length?sr.views:P,likes:sr.likes,comments:sr.comments,shares:sr.shares},
    MIN={views:50,likes:10,comments:10,shares:5},F0={views:.005,likes:.03,comments:.05,shares:.03},F1={views:.03,likes:.1,comments:.15,shares:.1};let best=0;
-  for(const k in src){let pk=null;(src[k]||[]).filter(x=>x&&x.c!=null&&x.t!=null).sort((a,b)=>a.t-b.t).forEach(x=>{if(pk==null||x.c>pk){pk=x.c;return}
-   const d=pk-x.c;if(d<MIN[k]||pk<=0)return;const f=d/pk,st=clip((f-F0[k])/(F1[k]-F0[k]));if(st>best||(st==best&&st>0&&d>drop.d)){best=st;drop={k,from:pk,to:x.c,d,f,t:x.t}}})}
+  for(const k in src){let pk=null;(src[k]||[]).filter(x=>x&&x.c!=null&&x.t!=null).sort((a,b)=>a.t-b.t).forEach((x,i,A)=>{if(pk==null||x.c>pk){pk=x.c;return}
+   if(A.slice(i+1,i+4).some(y=>y.c>=pk))return;const d=pk-x.c;if(d<MIN[k]||pk<=0)return;const f=d/pk,st=clip((f-F0[k])/(F1[k]-F0[k]));if(st>best||(st==best&&st>0&&d>drop.d)){best=st;drop={k,from:pk,to:x.c,d,f,t:x.t}}})}
   const nn=x=>Math.round(x).toLocaleString('en-US'),K=drop?drop.k[0].toUpperCase()+drop.k.slice(1):'';
   add('drop','Counts dropped',best,.75,drop?drop.k+' '+nn(drop.from)+' → '+nn(drop.to)+' (−'+Math.round(drop.f*100)+'%)':'—',
    drop?K+' dropped from '+nn(drop.from)+' to '+nn(drop.to)+' (−'+nn(drop.d)+', '+Math.round(drop.f*100)+'%). '+(drop.k=='views'?'View counts do not go down on a real reel.':'Real reels only lose a few to unlikes or deleted comments; a big fall usually means Instagram removed fake engagement.'):'')}
@@ -681,12 +683,12 @@ function prep(){clearInterval(timer);read();rows=sim(cur,S[cur],t0());const s=S[
 // preset bot check: the same radar Live reels use, on views against likes, comments and shares up to the scan shown
 function presetJudge(){if(cur>=5||!window._plog)return null;const L=window._plog.slice(0,shown+1);if(L.length<6)return null;const l=L[L.length-1];
  return radar(L.map(a=>({t:Date.parse(a[0])/60000,c:a[1]})),radOpt({eng:{l:l[2],c:l[3],s:l[4]},series:serOf(L),step:false}))}
-// live reel still collecting data (under 9 view changes or 24 h): no review card yet, so show the engagement numbers here
+// live reel still collecting data (under 9 view changes or 6 h): no review card yet, so show the engagement numbers here
 function livePbar(el){const s=LV.cur,pts=livePts(LV.logs[LV.sel]||[],s),v=pts.length?pts[pts.length-1].v:null;if(!v){el.classList.remove('on');el.innerHTML='';el._h='';return}el.classList.add('on');
  const V=v[1],er=erCR(v),rw=extRows(logRows(LV.logs[LV.sel]||[]),s),spanM=rw.length?rw[rw.length-1].t-rw[0].t:0;
  const html=`<div class="pills">${[['views',ICO.eye,'Views',ck(V)],['likes',ICO.heart,'Likes',ck(v[2])],['comments',ICO.cmt,'Comments',ck(v[3])],['shares',ICO.shr,'Shares',ck(v[4])],['eng',ICO.er,'Engagement',er==null?'—':(er*100).toFixed(1)+'%']].map(p=>`<button class="pill${pillM==p[0]?' on':''}" data-m="${p[0]}" title="Show the ${p[2].toLowerCase()} graph">${p[1]}<span class="lb">${p[2]}</span><b>${p[3]}</b></button>`).join('')}</div>
  <div class="rvm"><div>Engagement<b>${er==null?'—':(er*100).toFixed(1)+'%'}</b></div><div>Likes to views<b>${V>0&&v[2]!=null?(v[2]/V*100).toFixed(1)+'%':'—'}</b></div><div>Saves<b>${ck(v[5])}</b></div><div>Reach<b>${ck(v[6])}</b></div></div>
- <div class="bot wt"><span>● <b>Live bot detection</b> · collecting data: ${rw.length} view change${rw.length==1?'':'s'} over ${dur2(spanM)} <span class="tr">· the verdict starts at 9 view changes and 24 h of readings (CR reviews at 24 h at the earliest)</span></span></div>`;
+ <div class="bot wt"><span>● <b>Live bot detection</b> · collecting data: ${rw.length} view change${rw.length==1?'':'s'} over ${dur2(spanM)} <span class="tr">· the verdict starts at 9 view changes and 6 h of readings (CR mods can review on the same day)</span></span></div>`;
  if(el._h!==html){el.innerHTML=html;el._h=html;el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{pillM=b.dataset.m;render()})}}
 function renderPbar(){const el=$('pbar');if(cur==7&&LV.cur&&!window._exr)return livePbar(el);if(cur>=5||!window._plog||!rows.length){el.classList.remove('on');el.innerHTML='';el._h='';return}el.classList.add('on');
  const l=window._plog[Math.min(shown,window._plog.length-1)],V=l[1],er=V>0?(l[2]+l[3]+l[4])/V:null,R=presetJudge(),rk=!R||R.err?'':R.tier=='Low'?'lo':R.tier=='Medium'?'md':'hi';
@@ -803,7 +805,7 @@ function engOf(sub){if(sub.sim&&LV.logs[sub.id]){const L=LV.logs[sub.id],l=L[L.l
 const serOf=log=>({views:log.map(a=>({t:Date.parse(a[0])/60000,c:a[1]})),likes:log.map(a=>({t:Date.parse(a[0])/60000,c:a[2]})),comments:log.map(a=>({t:Date.parse(a[0])/60000,c:a[3]})),shares:log.map(a=>({t:Date.parse(a[0])/60000,c:a[4]}))});
 function extRows(rw,s){const lc=s&&s.lastCheck?Date.parse(s.lastCheck)/60000:null;if(rw.length&&lc&&lc>rw[rw.length-1].t+1)return rw.concat([{i:rw.length+1,v:0,t:lc,c:rw[rw.length-1].c}]);return rw}
 function judge(sub,log){const rw=extRows(logRows(log),sub);if(rw.length<5)return{wait:1,n:rw.length};const R=radar(rw.map(q=>({t:q.t,c:q.c})),radOpt({eng:engOf(sub),series:serOf(log),step:false}));return R.err||R.span<LIVE_MIN_SPAN?{wait:1,n:rw.length}:R}
-const LIVE_MIN_SPAN=1440; // like radar.gs: no tier for a live reel until 24 h of readings (CR mods review at 24 h at the earliest; early hours give false Highs)
+const LIVE_MIN_SPAN=360; // like radar.gs: no tier for a live reel until 6 h of readings. Owner's 26 organic reels: 69% High at 2 h, 60% at 6 h, 30% at 8 h; CR flagged lelouchclips at ~5 h
 const VERD=(j,e)=>!j?(e?['rj','Graph failed to load']:['pd','Loading…']):j.wait?['pd','Collecting data']:j.tier=='High'?['hi','High risk · '+j.score+(j.early?' (early)':'')]:j.tier=='Medium'?['md','Medium · '+j.score+(j.early?' (early)':'')]:['lo','Low · '+j.score+(j.early?' (early)':'')];
 const DEC=d=>d=='approved'?['ok','Approved']:d=='rejected'?['rj','Rejected']:['pd','Pending'];
 function lastHour(log){if(!log||log.length<2)return null;const L=log[log.length-1],t=Date.parse(L[0])-3600000;let b=log[0];for(const a of log){if(Date.parse(a[0])<=t)b=a;else break}return L[1]-b[1]}
@@ -851,7 +853,7 @@ async function liveShow(fetchLog){const s=LV.subs.find(x=>x.id==LV.sel);LV.cur=s
  rvSt={k:s.decision||'pending',d:s.decidedAt?new Date(s.decidedAt):new Date()};
  const head=`<b>${esc(s.name||'Clipper')}</b>${s.sim?' · <b>SIMULATED</b> (made from a preset, not Instagram data)':` · <a href="${esc(s.link)}" target="_blank" rel="noopener">open reel</a>`} · ${dayOf(s,LV.td||30)} · ${rw.length} view changes logged${s.lastCheck?' · last checked '+hm(new Date(s.lastCheck)):''}${s.decidedBy?' · '+esc(s.decision)+' by '+esc(s.decidedBy):''}
   <div class="lvact"><button class="b alt" id="lvcsv">Download log (CSV)</button>${s.status=='tracking'?'<button class="b alt" id="lvstop">Stop tracking</button>':''}<button class="b alt" id="lvrm">${LV.rm==s.id?'Click again to remove':'Remove'}</button>${!s.sim&&(s.decision=='approved'||s.decision=='rejected')?`<button class="b alt" id="lvdel">${LV.del==s.id?'Click again: deletes the log for good':'Delete'}</button>`:''}</div>`;
- const spanM=rw.length?rw[rw.length-1].t-rw[0].t:0;if(rw.length<9||spanM<LIVE_MIN_SPAN){window._exr=null;$('res').innerHTML='';render();$('pnote').innerHTML=head+`<p>Collecting data: ${rw.length} view change${rw.length==1?'':'s'} over ${dur2(spanM)} so far. The graph below shows the raw readings now; the bot verdict and review card start at 9 view changes and 24 hours of readings.</p>`;bindLv(s);return}
+ const spanM=rw.length?rw[rw.length-1].t-rw[0].t:0;if(rw.length<9||spanM<LIVE_MIN_SPAN){window._exr=null;$('res').innerHTML='';render();$('pnote').innerHTML=head+`<p>Collecting data: ${rw.length} view change${rw.length==1?'':'s'} over ${dur2(spanM)} so far. The graph below shows the raw readings now; the bot verdict and review card start at 9 view changes and 6 hours of readings.</p>`;bindLv(s);return}
  doScore({rows:rw,key:s.id,base:rw[0].v>0,series:serOf(log),step:false});$('pnote').innerHTML=head+'<br>'+$('pnote').innerHTML;bindLv(s)}
 function bindLv(s){if(s.sim){const c0=$('lvcsv');if(c0)c0.onclick=()=>dl('time,views,likes,comments,shares,saves,reach\n'+(LV.logs[s.id]||[]).map(a=>a.map(x=>x==null?'':x).join(',')).join('\n'),'simulated_'+s.id+'.csv','text/csv');const st0=$('lvstop');if(st0)st0.remove();$('lvrm').onclick=()=>{if(LV.rm!=s.id){LV.rm=s.id;liveShow(false);return}simSave(simList().filter(x=>x.id!=s.id));LV.rm=null;LV.sel=null;liveRefresh(true)};return}
 const c=$('lvcsv');if(c)c.onclick=()=>dl('time,views,likes,comments,shares,saves,reach\n'+(LV.logs[s.id]||[]).map(a=>a.map(x=>x==null?'':x).join(',')).join('\n'),'reel_'+s.id+'.csv','text/csv');
