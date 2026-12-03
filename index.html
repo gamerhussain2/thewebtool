@@ -792,7 +792,7 @@ function renderTarget(){const e=window._exr;if(!e||!$('tsec'))return;const nm=NM
 
 /* ---------- live reels (Google Sheet tracker: tracker.gs) ---------- */
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const LV={url:LS.get('lv_url'),key:LS.get('lv_key'),by:LS.get('lv_by'),subs:[],sel:LS.get('lv_sel')||null,cur:null,logs:{},judge:{},filter:'all',busy:false,rates:JSON.parse(LS.get('lv_rates')||'{}'),rm:null,del:null};
+const LV={url:LS.get('lv_url'),key:LS.get('lv_key'),by:LS.get('lv_by'),subs:[],sel:LS.get('lv_sel')||null,cur:null,logs:{},judge:{},got:{},lerr:{},noBulk:false,filter:'all',busy:false,rates:JSON.parse(LS.get('lv_rates')||'{}'),rm:null,del:null};
 $('lurl').value=LV.url;$('lkey').value=LV.key;$('lby').value=LV.by;if(!LV.url)$('lvc').open=true;
 function api(p){if(!LV.url)return Promise.reject(new Error('Connect the tracker first.'));const u=LV.url+(LV.url.includes('?')?'&':'?')+new URLSearchParams({key:LV.key,...p});
  return fetch(u,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error||'Tracker error.');return j})}
@@ -804,19 +804,28 @@ const serOf=log=>({views:log.map(a=>({t:Date.parse(a[0])/60000,c:a[1]})),likes:l
 function extRows(rw,s){const lc=s&&s.lastCheck?Date.parse(s.lastCheck)/60000:null;if(rw.length&&lc&&lc>rw[rw.length-1].t+1)return rw.concat([{i:rw.length+1,v:0,t:lc,c:rw[rw.length-1].c}]);return rw}
 function judge(sub,log){const rw=extRows(logRows(log),sub);if(rw.length<5)return{wait:1,n:rw.length};const R=radar(rw.map(q=>({t:q.t,c:q.c})),radOpt({eng:engOf(sub),series:serOf(log),step:false}));return R.err||R.span<LIVE_MIN_SPAN?{wait:1,n:rw.length}:R}
 const LIVE_MIN_SPAN=1440; // like radar.gs: no tier for a live reel until 24 h of readings (CR mods review at 24 h at the earliest; early hours give false Highs)
-const VERD=j=>!j?['pd','Loading…']:j.wait?['pd','Collecting data']:j.tier=='High'?['hi','High risk · '+j.score+(j.early?' (early)':'')]:j.tier=='Medium'?['md','Medium · '+j.score+(j.early?' (early)':'')]:['lo','Low · '+j.score+(j.early?' (early)':'')];
+const VERD=(j,e)=>!j?(e?['rj','Graph failed to load']:['pd','Loading…']):j.wait?['pd','Collecting data']:j.tier=='High'?['hi','High risk · '+j.score+(j.early?' (early)':'')]:j.tier=='Medium'?['md','Medium · '+j.score+(j.early?' (early)':'')]:['lo','Low · '+j.score+(j.early?' (early)':'')];
 const DEC=d=>d=='approved'?['ok','Approved']:d=='rejected'?['rj','Rejected']:['pd','Pending'];
 function lastHour(log){if(!log||log.length<2)return null;const L=log[log.length-1],t=Date.parse(L[0])-3600000;let b=log[0];for(const a of log){if(Date.parse(a[0])<=t)b=a;else break}return L[1]-b[1]}
 function dayOf(s,td){if(s.status=='done')return'Tracking finished';const d=Math.floor((Date.now()-Date.parse(s.posted||s.submitted))/86400000)+1;return'Day '+Math.min(d,td)+' of '+td}
 function drawList(){const td=LV.td||30,f=LV.filter;document.querySelectorAll('#lvf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==f));
  const subs=LV.subs.filter(s=>{const j=LV.judge[s.id];return f=='all'||(f=='review'&&s.decision=='pending')||(f=='flag'&&j&&!j.wait&&j.tier=='High')||s.decision==f});
- $('lvlist').innerHTML=subs.length?subs.map(s=>{const j=LV.judge[s.id],v=VERD(j),d=DEC(s.decision),lh=lastHour(LV.logs[s.id]);
+ $('lvlist').innerHTML=subs.length?subs.map(s=>{const j=LV.judge[s.id],v=VERD(j,LV.lerr[s.id]),d=DEC(s.decision),lh=lastHour(LV.logs[s.id]);
   return`<button class="lvr${s.id==LV.sel?' on':''}" data-id="${esc(s.id)}">${s.thumb?`<img src="${esc(s.thumb)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='<div class=&quot;ph&quot;></div>'">`:'<div class="ph"></div>'}
   <div><div class="nm">${esc(s.name||'Clipper')}${s.sim?' <span class="bdg simb" style="padding:1px 6px;font-size:10.5px">SIMULATED</span>':''}</div><div class="sb">${esc(s.link.replace(/^https?:\/\/(www\.)?/,'').slice(0,42))}<br>${dayOf(s,td)}${s.note?' · <span class="neg">'+esc(s.note.slice(0,80))+'</span>':''}</div></div>
   <div class="vw">${s.views!=null?nf(s.views):'—'}<small>${lh!=null?'+'+nf(lh)+' last hour':'views'}</small></div>
   <div class="bd"><span class="bdg ${v[0]}">${v[1]}</span>${(()=>{const a=LV.ver&&LV.ver[s.id];return a&&a.aiTier?`<span class="bdg aic ${a.aiTier=='High'?'hi':a.aiTier=='Medium'?'md':'lo'}">AI: ${esc(a.aiTier)}</span>`:''})()}<span class="bdg ${d[0]}">${d[1]}</span></div></button>`}).join(''):`<p class="lvempty">${LV.subs.length?'Nothing in this filter.':'No reels submitted yet.'}</p>`;
  document.querySelectorAll('.lvr').forEach(b=>b.onclick=()=>{LV.sel=b.dataset.id;LS.set('lv_sel',LV.sel);pillM='views';LV.rm=null;LV.del=null;drawList();liveShow(true)})}
-async function getLog(s,max){if(s.sim)return genSim(s.p,s);const l=await api({action:'log',id:s.id,max});return l.log}
+async function getLog(s,max){if(s.sim)return genSim(s.p,s);const l=await api({action:'log',id:s.id,max});keepLog(s,l.log,max);return l.log}
+// log cache: a reel's log only changes when the tracker takes a new reading, so it is downloaded again only when 'last check' or status moves
+const logKey=s=>(s.lastCheck||'')+'|'+s.status+'|'+(s.views??'');
+function keepLog(s,log,max){LV.logs[s.id]=log;LV.got[s.id]={k:logKey(s),max};delete LV.lerr[s.id];LV.judge[s.id]=judge(s,log)}
+const fresh=(s,max)=>!s.sim&&LV.logs[s.id]&&LV.got[s.id]&&LV.got[s.id].k==logKey(s)&&LV.got[s.id].max>=max;
+// many logs in one request (tracker v3.4 'logs' action); an older tracker answers 'Unknown action', then the tool falls back to one request per reel
+async function getLogs(list,max){if(!LV.noBulk&&list.length>1){const ch=[];for(let i=0;i<list.length;i+=25)ch.push(list.slice(i,i+25));
+  try{await Promise.all([0,1].map(async()=>{while(ch.length){const c=ch.shift();try{const j=await api({action:'logs',ids:c.map(s=>s.id).join(','),max});c.forEach(s=>{const l=j.logs&&j.logs[s.id];if(l)keepLog(s,l,max);else LV.lerr[s.id]='No log came back for this reel'})}
+    catch(e){if(/unknown action/i.test(e.message)){LV.noBulk=true;throw e}c.forEach(s=>LV.lerr[s.id]=e.message)}}}));return}catch(e){if(!LV.noBulk)return}}
+ const q=[...list];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const s=q.shift();try{await getLog(s,max)}catch(e){LV.lerr[s.id]=e.message}}}))}
 function usagePct(u){if(!u||!u.value)return null;let o;try{o=typeof u.value=='string'?JSON.parse(u.value):u.value}catch(e){return null}let m=0,wait=0;
  (function walk(v){if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v=='object'){['call_count','total_time','total_cputime'].forEach(k=>{if(typeof v[k]=='number')m=Math.max(m,v[k])});if(v.estimated_time_to_regain_access>0)wait=Math.max(wait,v.estimated_time_to_regain_access);Object.values(v).forEach(x=>{if(x&&typeof x=='object')walk(x)})}})(o);return{pct:m,wait,at:u.at}}
 function drawStat(){const a=LV.acc||[],u=usagePct(LV.usage),names=a.map(x=>typeof x=='string'?x:(x.username||x.name||x.id||'')).filter(Boolean),sims=simList().length;
@@ -825,14 +834,18 @@ async function liveRefresh(manual){if(LV.busy)return;LV.busy=true;if(manual)$('l
  try{if(LV.url){const j=await api({action:'list'});subs=j.subs||[];LV.td=j.trackDays||15;LV.acc=j.accounts||[];LV.usage=j.usage||null;try{const v=await api({action:'verdicts'});LV.ver={};(v.verdicts||[]).forEach(x=>LV.ver[x.id]=x);LV.verOK=true}catch(e){LV.verOK=false}}}catch(e){err=e}
  try{LV.subs=subs.concat(simList().map(simSub)).sort((a,b)=>Date.parse(b.submitted)-Date.parse(a.submitted));
   if(LV.sel&&!LV.subs.some(s=>s.id==LV.sel))LV.sel=null;if(!LV.sel&&LV.subs.length)LV.sel=LV.subs[0].id;drawList();drawStat();
-  const q=[...LV.subs];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const s=q.shift();try{const max=s.id==LV.sel?3000:600;LV.logs[s.id]=await getLog(s,max);LV.judge[s.id]=judge(s,LV.logs[s.id])}catch(e){}}}));
+  LV.subs.filter(s=>s.sim).forEach(s=>{try{keepLog(s,genSim(s.p,s),3000)}catch(e){}});
+  const sel=LV.subs.find(s=>s.id==LV.sel&&!s.sim&&!fresh(s,3000));if(sel){try{await getLog(sel,3000)}catch(e){LV.lerr[sel.id]=e.message}}
+  await getLogs(LV.subs.filter(s=>!s.sim&&!fresh(s,600)),600);
+  LV.subs.forEach(s=>{if(LV.logs[s.id]&&!LV.judge[s.id])LV.judge[s.id]=judge(s,LV.logs[s.id])});
   drawList();await liveShow(false);
   if(err){$('lvst').innerHTML='<span class="neg">'+esc(err.message)+'</span> Check the link ends in /exec, the web app access is “Anyone”, and the key matches.';$('lvc').open=true}
   else $('lvst').textContent='Updated '+hm(new Date())+' · '+LV.subs.filter(s=>s.status=='tracking').length+' reel(s) tracking. Refreshes every minute while this tab is open.'}
  finally{LV.busy=false}}
 async function liveShow(fetchLog){const s=LV.subs.find(x=>x.id==LV.sel);LV.cur=s||null;
  if(!s){window._exr=null;$('res').innerHTML='';$('pnote').innerHTML='';render();return}
- if(fetchLog||!LV.logs[s.id]){try{LV.logs[s.id]=await getLog(s,3000);LV.judge[s.id]=judge(s,LV.logs[s.id])}catch(e){}}
+ if(fetchLog?!fresh(s,3000):!LV.logs[s.id]){try{await getLog(s,3000)}catch(e){LV.lerr[s.id]=e.message}}
+ if(!LV.logs[s.id]&&LV.lerr[s.id]){window._exr=null;$('res').innerHTML='';render();$('pnote').innerHTML=`<b>${esc(s.name||'Clipper')}</b> · <span class="neg">Could not load this reel's log: ${esc(LV.lerr[s.id])}</span><div class="lvact"><button class="b alt" id="lvretry">Retry</button></div><p>The readings are still safe in the Sheet (tab L_${esc(s.id)}). This is only a download problem.</p>`;$('lvretry').onclick=()=>{delete LV.got[s.id];liveShow(true)};return}
  const log=LV.logs[s.id]||[],rw=extRows(logRows(log),s);
  $('sname').value=s.name||'';$('sdate').value=s.posted?new Date(s.posted).toISOString().slice(0,10):'';$('slk').value=s.likes??'';$('scm').value=s.comments??'';$('ssh').value=s.shares??'';$('scpm').value=LV.rates[s.id]??'';
  rvSt={k:s.decision||'pending',d:s.decidedAt?new Date(s.decidedAt):new Date()};
