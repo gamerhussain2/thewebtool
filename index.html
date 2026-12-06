@@ -417,20 +417,24 @@ function radar(pts,opt){opt=opt||{};
  const T0=P[0].t,Te=P[P.length-1].t,span=Te-T0,C0=P[0].c,Fv=P[P.length-1].c,G=Fv-C0;
  if(span<=0||G<=0)return{err:'No view growth yet.'};
  const at=t=>{if(t<=T0)return C0;if(t>=Te)return Fv;let lo=0,hi=P.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].t<=t)lo=m;else hi=m}const a=P[lo],b=P[hi];if(opt.step)return a.c;return b.t>a.t?a.c+(b.c-a.c)*(t-a.t)/(b.t-a.t):b.c};
+ // tracker blind gaps: 3 h+ without a reading while views grew by 10%+ of the total (the tracker could not read the reel; the curve inside is unknown, not a straight line)
+ const BL=[];for(let i=1;i<P.length;i++)if(P[i].t-P[i-1].t>180&&P[i].c-P[i-1].c>Math.max(100,.1*G))BL.push([P[i-1].t,P[i].t]);
+ const blindIn=(a,b)=>BL.reduce((s,g)=>s+Math.max(0,Math.min(b,g[1])-Math.max(a,g[0])),0);
  const S=[],WT=opt.w||{},add=(k,label,s,w,val,txt)=>S.push({k,label,s:clip(s),w:WT[k]!=null?WT[k]:w,val,txt});
  // 1 burst: biggest share of growth inside a window of 10% of the tracked time (at least 1 hour).
  //   Eased in over the first 24 h: Instagram's first push to a test audience looks like a burst on a young organic reel.
  const w=Math.max(60,span*.1);let m=0,mt=T0;
  P.forEach(p=>{const a=(at(p.t+w)-p.c)/G,b=(p.c-at(p.t-w))/G;if(a>m){m=a;mt=p.t}if(b>m){m=b;mt=p.t-w}});
  const quiet=(at(mt)-C0)/G,qs=m>.6&&quiet<.05&&mt-T0>span*.1;
- //   Instagram's first push: the burst starts at the first reading of a reel tracked from (near) posting. Before 48 h it does not count as
- //   'the curve looks off' for the engagement signal (owner's organic reels get 85-98% of their first-day views in the first hour at 1-3% engagement).
- const push=!qs&&mt-T0<=30&&C0<.2*Fv?1-clip((span-1440)/1440):0;
- add(qs?'burstq':'burst','Burst',(qs?1:(m-.35)/.35)*clip(span/1440),qs?.9:.45,Math.round(m*100)+'% of views in '+dur2(w),Math.round(m*100)+'% of the views arrived within '+dur2(w)+(quiet<.05&&mt-T0>span*.1?', after a quiet start':'')+'. Organic reels spread their growth out.');
+ //   Instagram's first push: the burst starts at the first reading of a reel tracked from (near) posting, or within 90 min while views were still near 0.
+ //   CR approved 20+ reels with exactly this shape (1-3k views in the first hour, then flat, 1-4% engagement), so a first push of up to 3,500 views
+ //   does not count as a burst at any age, fading back in by 4,500 (CR flagged lelouchclips at 5,000; owner's botted c1600705 is 5,166).
+ const push=!qs&&(mt-T0<=30||(mt-T0<=90&&quiet<.05))&&C0<.2*Fv?clip((4500-m*G)/1000):0;
+ add(qs?'burstq':'burst','Burst',(qs?1:(m-.35)/.35)*clip(span/1440)*(1-push),qs?.9:.45,Math.round(m*100)+'% of views in '+dur2(w),Math.round(m*100)+'% of the views arrived within '+dur2(w)+(quiet<.05&&mt-T0>span*.1?', after a quiet start':'')+'. Organic reels spread their growth out.');
  // 2 dead stop: views reach 99% and stay flat, and the climb did not slow down before stopping
  let t99=P.find(p=>p.c>=C0+.99*G).t;const tail=(Te-t99)/span,g0=t99-T0,w2=Math.max(30,g0*.15);
  const before=g0>0?((at(t99)-at(t99-w2))/w2)/((at(t99)-C0)/g0):0;
- const stopS=clip((tail-.1)/.3)*clip((before-.25)/.5);
+ const stopS=blindIn(t99-w2,t99)>0?0:clip((tail-.1)/.3)*clip((before-.25)/.5);
  add('stop','Dead stop',stopS,.8,before.toFixed(2)+' speed before stop · flat '+Math.round(tail*100)+'% of the time','Views climb at full speed, then stop dead and stay flat for '+dur2(Te-t99)+'. Organic reels slow down gradually before they level off.');
  // 3 no tail: almost nothing gained in the last third of tracking (only judged once tracking passes 5 days)
  const g3=(Fv-at(Te-span/3))/G;
@@ -442,14 +446,14 @@ function radar(pts,opt){opt=opt||{};
  //   Organic reels get a push from Instagram, then slow down, and their hourly views swing with the audience's day.
  //   A drip-feed from a view seller runs at a set speed. Judged on at least 12 h of growth with enough views per step to see real swings.
  let evS=0,evV='—';{const t05=P.find(p=>p.c>=C0+.05*G).t,t95=P.find(p=>p.c>=C0+.95*G).t,win=t95-t05;
-  if(win>=720){const nb=Math.min(48,Math.floor(win/60)),bw=win/nb,r=[];for(let i=0;i<nb;i++)r.push(at(t05+(i+1)*bw)-at(t05+i*bw));const mu=mean(r);
+  if(win>=720&&blindIn(t05,t95)<.25*win){const nb=Math.min(48,Math.floor(win/60)),bw=win/nb,r=[];for(let i=0;i<nb;i++)r.push(at(t05+(i+1)*bw)-at(t05+i*bw));const mu=mean(r);
    if(nb>=12&&mu>=30){const dv=[];for(let i=1;i<nb-1;i++)dv.push(Math.abs(r[i]-(r[i-1]+r[i+1])/2));dv.sort((a,b)=>a-b);const rough=dv[dv.length>>1]/mu,
      th=Math.floor(nb/3),slow=mean(r.slice(0,th))/Math.max(1e-9,mean(r.slice(nb-th)));
     evS=clip((.06-rough)/.04)*clip((1.6-slow)/.5)*clip((slow-.5)/.2);evV='swings '+Math.round(rough*100)+'% · slowdown '+slow.toFixed(1)+'x over '+dur2(win)}}}
  add('even','Too even',evS,.5,evV,'Views kept arriving at almost the same speed for '+evV.split(' over ').pop()+', with no slowdown and almost no ups and downs. Organic reels slow down after Instagram\'s first push and swing with the audience\'s day; a paid drip-feed runs at a set speed.');
  // 5 engagement rate from totals. Low engagement counts in full only when the views curve itself looks off:
  //   CR approved kgcteam (0.3%) and aljayjoe (2.5%) whose curves were smooth, but flagged jadeabanto (0.1%) and pulk1m (1.3%) whose curves were uneven.
- if(opt.eng){const er=((opt.eng.l||0)+(opt.eng.c||0)+(opt.eng.s||0))/Fv,shape=1-S.reduce((p,x)=>p*(1-x.w*x.s*(x.k=='burst'?1-push:1)),1),gate=Math.max(clip(shape/.2),Fv>=2000?clip((.002-er)/.0015):0);
+ if(opt.eng){const er=((opt.eng.l||0)+(opt.eng.c||0)+(opt.eng.s||0))/Fv,shape=1-S.reduce((p,x)=>p*(1-x.w*x.s*(x.k=='tail'?1-push:1)),1),gate=Math.max(clip(shape/.2),Fv>=2000?clip((.002-er)/.0015):0);
   add('eng','Engagement',gate*(.06-er)/.05,.75,(er*100).toFixed(1)+'%'+(gate<1&&er<.06?' (views curve looks natural, counted at '+Math.round(gate*100)+'%)':''),'Engagement is only '+(er*100).toFixed(1)+'% of views. Bought views rarely come with likes, comments and shares.'+(gate<1&&er<.06?' The views curve itself looks natural, so this counts for less (CR approved smooth clips with low engagement).':''))}
  // 6 lockstep + engagement falling behind (needs likes/comments/shares over time)
  if(opt.series){let best=0,lag=0,nm='';['likes','comments','shares'].forEach(k=>{const s=(opt.series[k]||[]).filter(p=>p.c!=null).sort((a,b)=>a.t-b.t);if(s.length<5)return;const e0=s[0].c,eF=s[s.length-1].c;if(eF-e0<10)return;
@@ -462,7 +466,7 @@ function radar(pts,opt){opt=opt||{};
   // likes-to-views ratio that never drifts: real audiences change (early fans like more), bought likes are added at a fixed rate
   let cvS=0,cvV=null;const ls=(opt.series.likes||[]).filter(x=>x.c!=null).sort((a,b)=>a.t-b.t);
   if(ls.length>=5&&ls[ls.length-1].c>=50){const la=t=>{let y=ls[0].c;for(const x of ls){if(x.t<=t)y=x.c;else break}return y},t10=P.find(x=>x.c>=C0+.1*G).t,t9=P.find(x=>x.c>=C0+.9*G).t,rs=[];
-   for(let q=0;q<40;q++){const t=t10+(t9-t10)*q/39,v=at(t);if(v>0)rs.push(la(t)/v)}const mu=mean(rs);if(rs.length>=10&&mu>0){cvV=Math.sqrt(mean(rs.map(x=>(x-mu)**2)))/mu;cvS=clip((.03-cvV)/.02)}}
+   if(t9-t10>=60)for(let q=0;q<40;q++){const t=t10+(t9-t10)*q/39,v=at(t);if(v>0&&!blindIn(t-1,t+1))rs.push(la(t)/v)}const mu=mean(rs);if(rs.length>=10&&mu>0){cvV=Math.sqrt(mean(rs.map(x=>(x-mu)**2)))/mu;cvS=clip((.03-cvV)/.02)}}
   add('steady','Engagement too steady',cvS,.5,cvV==null?'—':'ratio varies '+(cvV*100).toFixed(1)+'%','The likes-to-views ratio barely changes ('+(cvV==null?'':(cvV*100).toFixed(1))+'% variation) from start to finish. Bought likes are added at a fixed rate; real audiences drift.');
   // views without engagement: hours where views grew enough that likes/comments/shares should have followed (at this reel's own rate), but none came within the next hour
   let dryS=0,dryV=null,oosV=null;{const ks=['likes','comments','shares'].map(k=>(opt.series[k]||[]).filter(x=>x.c!=null).sort((a,b)=>a.t-b.t)).filter(s=>s.length>=2);
@@ -476,12 +480,12 @@ function radar(pts,opt){opt=opt||{};
   add('lock','Lockstep',best,.6,best>0?nm+' moves with views':'—','Likes, comments and shares follow views exactly and stop dead at the same moment, which is how bought engagement packages behave.');
   add('lag','Engagement fell behind',(lag-.3)/.4,.5,Math.round(lag*100)+'% of views after engagement stopped',Math.round(lag*100)+'% of the views arrived after likes, comments or shares had stopped growing.')}
  // 7 counts going down: real reels only lose a few likes/comments (unlikes, deleted comments) and views do not go down.
- //   A dip that is back at its peak within 3 readings is Instagram's API flickering (seen on shares), not a removal, so it is ignored.
+ //   A dip that is back at its peak within 3 readings or 3 hours is Instagram's API flickering (seen on shares), not a removal, so it is ignored.
  //   A big fall below an earlier reading is how cheap bought engagement looks when Instagram removes it.
  let drop=null;{const sr=opt.series||{},src={views:sr.views&&sr.views.length?sr.views:P,likes:sr.likes,comments:sr.comments,shares:sr.shares},
    MIN={views:50,likes:10,comments:10,shares:5},F0={views:.005,likes:.03,comments:.05,shares:.03},F1={views:.03,likes:.1,comments:.15,shares:.1};let best=0;
   for(const k in src){let pk=null;(src[k]||[]).filter(x=>x&&x.c!=null&&x.t!=null).sort((a,b)=>a.t-b.t).forEach((x,i,A)=>{if(pk==null||x.c>pk){pk=x.c;return}
-   if(A.slice(i+1,i+4).some(y=>y.c>=pk))return;const d=pk-x.c;if(d<MIN[k]||pk<=0)return;const f=d/pk,st=clip((f-F0[k])/(F1[k]-F0[k]));if(st>best||(st==best&&st>0&&d>drop.d)){best=st;drop={k,from:pk,to:x.c,d,f,t:x.t}}})}
+   if(A.slice(i+1).some((y,j)=>(j<3||y.t-x.t<=180)&&y.c>=pk))return;const d=pk-x.c;if(d<MIN[k]||pk<=0)return;const f=d/pk,st=clip((f-F0[k])/(F1[k]-F0[k]));if(st>best||(st==best&&st>0&&d>drop.d)){best=st;drop={k,from:pk,to:x.c,d,f,t:x.t}}})}
   const nn=x=>Math.round(x).toLocaleString('en-US'),K=drop?drop.k[0].toUpperCase()+drop.k.slice(1):'';
   add('drop','Counts dropped',best,.75,drop?drop.k+' '+nn(drop.from)+' → '+nn(drop.to)+' (−'+Math.round(drop.f*100)+'%)':'—',
    drop?K+' dropped from '+nn(drop.from)+' to '+nn(drop.to)+' (−'+nn(drop.d)+', '+Math.round(drop.f*100)+'%). '+(drop.k=='views'?'View counts do not go down on a real reel.':'Real reels only lose a few to unlikes or deleted comments; a big fall usually means Instagram removed fake engagement.'):'')}
