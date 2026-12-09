@@ -425,7 +425,7 @@ function radar(pts,opt){opt=opt||{};
  //   Eased in over the first 24 h: Instagram's first push to a test audience looks like a burst on a young organic reel.
  const w=Math.max(60,span*.1);let m=0,mt=T0;
  const BLL=BL.filter(g=>g[1]-g[0]>720),bl2=(a,b)=>BLL.some(g=>g[0]<b&&g[1]>a);P.forEach(p=>{const a=bl2(p.t,p.t+w)?0:(at(p.t+w)-p.c)/G,b=bl2(p.t-w,p.t)?0:(p.c-at(p.t-w))/G;if(a>m){m=a;mt=p.t}if(b>m){m=b;mt=p.t-w}});
- const quiet=(at(mt)-C0)/G,qs=m>.6&&quiet<.05&&mt-T0>span*.1;
+ const quiet=(at(mt)-C0)/G,qs=m>.6&&quiet<.05&&mt-T0>Math.max(span*.1,90);
  //   Instagram's first push: the burst starts at the first reading of a reel tracked from (near) posting, or within 90 min while views were still near 0.
  //   CR approved 20+ reels with exactly this shape (1-3k views in the first hour, then flat, 1-4% engagement), so a first push of up to 3,500 views
  //   does not count as a burst at any age, fading back in by 4,500 (CR flagged lelouchclips at 5,000; owner's botted c1600705 is 5,166).
