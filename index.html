@@ -462,7 +462,7 @@ function radar(pts,opt){opt=opt||{};
    const et=s.find(p=>p.c>=e0+.99*(eF-e0)).t,same=Math.abs(et-t99)<=Math.max(120,span*.05),flat=tail>.1;
    const lk=clip((.08-d)/.06)*(same&&flat?1:0)*stopS;if(lk>best){best=lk;nm=k}
    // engagement falling behind: views kept growing after this metric stopped
-   const vAfter=k=='shares'?0:(Fv-at(et))/G;if(vAfter>lag){lag=vAfter;if(!nm)nm=k}});
+   const vAfter=(Fv-at(et))/G;if(vAfter>lag){lag=vAfter;if(!nm)nm=k}});
   // likes-to-views ratio that never drifts: real audiences change (early fans like more), bought likes are added at a fixed rate
   let cvS=0,cvV=null;const ls=(opt.series.likes||[]).filter(x=>x.c!=null).sort((a,b)=>a.t-b.t);
   if(ls.length>=5&&ls[ls.length-1].c>=50&&BL.reduce((s,g)=>s+at(g[1])-at(g[0]),0)<.4*G){const la=t=>{let y=ls[0].c;for(const x of ls){if(x.t<=t)y=x.c;else break}return y},t10=P.find(x=>x.c>=C0+.1*G).t,t9=P.find(x=>x.c>=C0+.9*G).t,rs=[];
@@ -485,7 +485,7 @@ function radar(pts,opt){opt=opt||{};
  let drop=null;{const sr=opt.series||{},src={views:sr.views&&sr.views.length?sr.views:P,likes:sr.likes,comments:sr.comments,shares:sr.shares},
    MIN={views:50,likes:10,comments:10,shares:5},F0={views:.005,likes:.03,comments:.05,shares:.03},F1={views:.03,likes:.1,comments:.15,shares:.1};let best=0;
   for(const k in src){let pk=null;(src[k]||[]).filter(x=>x&&x.c!=null&&x.t!=null).sort((a,b)=>a.t-b.t).forEach((x,i,A)=>{if(pk==null||x.c>pk){pk=x.c;return}
-   if(A.slice(i+1).some((y,j)=>(j<3||y.t-x.t<=180)&&y.c>=pk))return;const d=pk-x.c;if(d<MIN[k]||pk<=0)return;const f=d/pk,st=clip((f-F0[k])/(F1[k]-F0[k]));if(st>best||(st==best&&st>0&&d>drop.d)){best=st;drop={k,from:pk,to:x.c,d,f,t:x.t}}})}
+   if(A.length-1-i<3&&A[A.length-1].t-x.t<180)return;if(A.slice(i+1).some((y,j)=>(j<3||y.t-x.t<=180)&&y.c>=pk))return;const d=pk-x.c;if(d<MIN[k]||pk<=0)return;const f=d/pk,st=clip((f-F0[k])/(F1[k]-F0[k]));if(st>best||(st==best&&st>0&&d>drop.d)){best=st;drop={k,from:pk,to:x.c,d,f,t:x.t}}})}
   const nn=x=>Math.round(x).toLocaleString('en-US'),K=drop?drop.k[0].toUpperCase()+drop.k.slice(1):'';
   add('drop','Counts dropped',best,.75,drop?drop.k+' '+nn(drop.from)+' → '+nn(drop.to)+' (−'+Math.round(drop.f*100)+'%)':'—',
    drop?K+' dropped from '+nn(drop.from)+' to '+nn(drop.to)+' (−'+nn(drop.d)+', '+Math.round(drop.f*100)+'%). '+(drop.k=='views'?'View counts do not go down on a real reel.':'Real reels only lose a few to unlikes or deleted comments; a big fall usually means Instagram removed fake engagement.'):'')}
