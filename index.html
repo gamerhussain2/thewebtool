@@ -462,7 +462,7 @@ function radar(pts,opt){opt=opt||{};
    const et=s.find(p=>p.c>=e0+.99*(eF-e0)).t,same=Math.abs(et-t99)<=Math.max(120,span*.05),flat=tail>.1;
    const lk=clip((.08-d)/.06)*(same&&flat?1:0)*stopS;if(lk>best){best=lk;nm=k}
    // engagement falling behind: views kept growing after this metric stopped
-   const vAfter=(Fv-at(et))/G;if(vAfter>lag){lag=vAfter;if(!nm)nm=k}});
+   const vAfter=k=='shares'?0:(Fv-at(et))/G;if(vAfter>lag){lag=vAfter;if(!nm)nm=k}});
   // likes-to-views ratio that never drifts: real audiences change (early fans like more), bought likes are added at a fixed rate
   let cvS=0,cvV=null;const ls=(opt.series.likes||[]).filter(x=>x.c!=null).sort((a,b)=>a.t-b.t);
   if(ls.length>=5&&ls[ls.length-1].c>=50&&BL.reduce((s,g)=>s+at(g[1])-at(g[0]),0)<.4*G){const la=t=>{let y=ls[0].c;for(const x of ls){if(x.t<=t)y=x.c;else break}return y},t10=P.find(x=>x.c>=C0+.1*G).t,t9=P.find(x=>x.c>=C0+.9*G).t,rs=[];
@@ -475,7 +475,7 @@ function radar(pts,opt){opt=opt||{};
      if(tot>=.2*G){dryV=dry/tot;dryS=clip((dryV-.1)/.3)}}}
    const lk2=(opt.series.likes||[]).filter(x=>x.c!=null).sort((a,b)=>a.t-b.t);
    if(lk2.length>=3&&(lk2[lk2.length-1].c-lk2[0].c>=20||(G>=5000&&lk2[lk2.length-1].c-lk2[0].c>=5))){const l0=lk2[0].c,lF=lk2[lk2.length-1].c,la=t=>{if(t<=lk2[0].t)return l0;if(t>=lk2[lk2.length-1].t)return lF;let j=1;while(lk2[j].t<t)j++;const a=lk2[j-1],b=lk2[j];return opt.step||b.t==a.t?(b.t<=t?b.c:a.c):a.c+(b.c-a.c)*(t-a.t)/(b.t-a.t)};let dd=0;
-    for(let q=0;q<80;q++){const t=T0+span*(q+.5)/80;dd+=Math.abs((at(t)-C0)/G-(la(t+60)-l0)/(lF-l0))}dd/=80;oosV=dd;dryS=Math.max(dryS,clip((dd-.12)/.2))}}
+    for(let q=0;q<80;q++){const t=T0+span*(q+.5)/80;dd+=Math.abs((at(t)-C0)/G-(la(t+Math.min(60,span*.1))-l0)/(lF-l0))}dd/=80;oosV=dd;dryS=Math.max(dryS,clip((dd-.12)/.2))}}
   add('dry','Likes out of step with views',dryS,.85,(dryV==null?'':Math.round(dryV*100)+'% of views in hours without engagement')+(oosV==null?'':(dryV==null?'':' · ')+'curve gap '+Math.round(oosV*100)+'%')||'—','Likes did not rise with views: '+(dryV!=null?Math.round(dryV*100)+'% of the views came in hours where likes, comments and shares stayed far below this reel\'s normal rate':'')+(oosV!=null?(dryV!=null?', and ':'')+'the likes curve is '+Math.round(oosV*100)+'% away from the views curve':'')+'. Bought views add views only.');
   add('lock','Lockstep',best,.6,best>0?nm+' moves with views':'—','Likes, comments and shares follow views exactly and stop dead at the same moment, which is how bought engagement packages behave.');
   add('lag','Engagement fell behind',(lag-.3)/.4,.5,Math.round(lag*100)+'% of views after engagement stopped',Math.round(lag*100)+'% of the views arrived after likes, comments or shares had stopped growing.')}
