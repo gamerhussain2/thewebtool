@@ -429,12 +429,12 @@ function radar(pts,opt){opt=opt||{};
  //   Instagram's first push: the burst starts at the first reading of a reel tracked from (near) posting, or within 90 min while views were still near 0.
  //   CR approved 20+ reels with exactly this shape (1-3k views in the first hour, then flat, 1-4% engagement), so a first push of up to 3,500 views
  //   does not count as a burst at any age, fading back in by 4,500 (CR flagged lelouchclips at 5,000; owner's botted c1600705 is 5,166).
- const push=!qs&&(mt-T0<=30||(mt-T0<=90&&quiet<.05))&&C0<.2*Fv?clip((4500-m*G)/1000):0;
+ const push=!qs&&(mt-T0<=30||(mt-T0<=90&&quiet<.05)||(mt-T0<=360&&quiet<.25))&&C0<.2*Fv?clip((4500-m*G)/1000):0;
  add(qs?'burstq':'burst','Burst',(qs?1:(m-.35)/.35)*clip(span/1440)*(1-push),qs?.9:.45,Math.round(m*100)+'% of views in '+dur2(w),Math.round(m*100)+'% of the views arrived within '+dur2(w)+(quiet<.05&&mt-T0>span*.1?', after a quiet start':'')+'. Organic reels spread their growth out.');
  // 2 dead stop: views reach 99% and stay flat, and the climb did not slow down before stopping
  let t99=P.find(p=>p.c>=C0+.99*G).t;const tail=(Te-t99)/span,g0=t99-T0,w2=Math.max(30,g0*.15);
  const before=g0>0?((at(t99)-at(t99-w2))/w2)/((at(t99)-C0)/g0):0;
- const stopS=blindIn(t99-w2,t99)>0?0:clip((tail-.1)/.3)*clip((before-.25)/.5);
+ const stopS=blindIn(t99-w2,t99)>0?0:clip((tail-.1)/.3)*clip((before-.25)/.5)*(1-push);
  add('stop','Dead stop',stopS*clip((G-300)/1700),.8,before.toFixed(2)+' speed before stop · flat '+Math.round(tail*100)+'% of the time','Views climb at full speed, then stop dead and stay flat for '+dur2(Te-t99)+'. Organic reels slow down gradually before they level off.');
  // 3 no tail: almost nothing gained in the last third of tracking (only judged once tracking passes 5 days)
  const g3=(Fv-at(Te-span/3))/G;
