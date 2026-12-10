@@ -143,7 +143,39 @@ img.av{object-fit:cover;border-radius:10px;width:40px;height:52px}
 .ov .crc{max-width:1500px;margin:0 auto}
 #oc1{height:max(260px,calc(100dvh - 330px))}#oc2{height:190px}
 .ov .sub{margin-top:10px}
-</style></head><body><main>
+/* ===== Hacker terminal skin (cosmetic only; toggle top-right; saved on this device) ===== */
+html[data-skin=hacker]:root{--bg:#050805;--panel:#0b120c;--ink:#c9f7d3;--mut:#6f9c78;--grid:#14301b;--line:#1f4a2a;--acc:#39ff88;--accfg:#031006;--ok:#3fcf9f;--md:#f0a458;--hi:#ff5c6c;--c1:#4dd8ff;--c2:#39ff88;--c3:#f0a458;--c4:#c08ae8;--c5:#ff5c6c;color-scheme:dark}
+html[data-skin=hacker] body{font:14px/1.55 ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;background:radial-gradient(ellipse at top,#0a160c 0%,#050805 60%) fixed}
+html[data-skin=hacker] body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:70;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+html[data-skin=hacker] body::after{content:"";position:fixed;left:0;right:0;top:0;height:90px;pointer-events:none;z-index:71;background:linear-gradient(180deg,transparent,rgba(57,255,136,.045),transparent);animation:hkscan 7s linear infinite;will-change:transform}
+@keyframes hkscan{from{transform:translateY(-100px)}to{transform:translateY(100vh)}}
+html[data-skin=hacker] h1{color:#39ff88;text-shadow:0 0 8px rgba(57,255,136,.35);font-size:21px}
+html[data-skin=hacker] h1::before{content:"root@toolofdoom:~$ ";color:#6f9c78;font-weight:400;text-shadow:none}
+html[data-skin=hacker] h1::after{content:"";display:inline-block;width:.55em;height:1em;margin-left:4px;vertical-align:-2px;background:#39ff88;animation:hkblink 1.05s steps(1) infinite}
+@keyframes hkblink{50%{opacity:0}}
+html[data-skin=hacker] h2{color:#39ff88}html[data-skin=hacker] h2::before{content:"> ";color:#6f9c78}
+html[data-skin=hacker] p.lede::before{content:"# ";color:#3c6b47}
+html[data-skin=hacker] .panel{border-radius:4px;box-shadow:0 0 0 1px rgba(57,255,136,.04),0 0 18px rgba(57,255,136,.04)}
+html[data-skin=hacker] .tabs button{border-radius:3px}
+html[data-skin=hacker] .tabs button::before{content:"./";color:var(--mut)}
+html[data-skin=hacker] .tabs button[aria-selected=true]::before{color:inherit}
+html[data-skin=hacker] .tabs button:hover,html[data-skin=hacker] button.b.alt:hover{border-color:#39ff88;box-shadow:0 0 8px rgba(57,255,136,.25)}
+html[data-skin=hacker] button.b,html[data-skin=hacker] input,html[data-skin=hacker] select,html[data-skin=hacker] textarea{border-radius:3px}
+html[data-skin=hacker] button.b:not(.alt){text-shadow:none;box-shadow:0 0 10px rgba(57,255,136,.25)}
+html[data-skin=hacker] input:focus,html[data-skin=hacker] select:focus,html[data-skin=hacker] textarea:focus{outline:none;border-color:#39ff88;box-shadow:0 0 0 2px rgba(57,255,136,.18)}
+html[data-skin=hacker] ::selection{background:#39ff88;color:#031006}
+html[data-skin=hacker] .crc{background:#070b08;border:1px solid #173a22}
+html[data-skin=hacker] .crc.reg{background:var(--panel)}
+html[data-skin=hacker] .lvr{border-radius:4px}
+html[data-skin=hacker] .lvr:hover{border-color:#2f7a45}
+html[data-skin=hacker] ::-webkit-scrollbar{width:9px;height:9px}html[data-skin=hacker] ::-webkit-scrollbar-thumb{background:#1f4a2a;border-radius:0}html[data-skin=hacker] ::-webkit-scrollbar-track{background:#050805}
+#skinb{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:10px;z-index:72;font:12px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);background:var(--panel);color:var(--mut);border-radius:4px;padding:4px 8px;cursor:pointer;opacity:.85}
+#skinb:hover{opacity:1;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){html[data-skin=hacker] body::after{display:none}html[data-skin=hacker] h1::after{animation:none}}
+@media print{html[data-skin=hacker] body::before,html[data-skin=hacker] body::after,#skinb{display:none}}
+</style>
+<script>try{document.documentElement.dataset.skin=localStorage.getItem("skin")||"hacker"}catch(e){document.documentElement.dataset.skin="hacker"}</script>
+</head><body><button id="skinb" type="button" title="Switch look (cosmetic only)"></button><main>
 <h1>Scan simulator and graph risk tester</h1>
 <p class="lede">Run the five preset shapes through a scanner, then paste a clipper’s scan log and see how close it sits to each preset, with a bot score and flags.</p>
 <div class="tabs" id="tabs" role="tablist"></div>
@@ -1107,4 +1139,5 @@ $('trcopy').onclick=()=>{const t=$('trset');(navigator.clipboard?navigator.clipb
 renderTrain();
 addEventListener('resize',render);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
 sync();tab(LV.url||simList().length?7:0);
-</script></body></html>
+</script><script>(function(){var b=document.getElementById("skinb"),r=document.documentElement;function lab(){b.textContent=r.dataset.skin==="hacker"?"[ plain look ]":"[ hacker look ]"}lab();b.onclick=function(){r.dataset.skin=r.dataset.skin==="hacker"?"plain":"hacker";try{localStorage.setItem("skin",r.dataset.skin)}catch(e){}lab();dispatchEvent(new Event("resize"))}})();</script>
+</body></html>
