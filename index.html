@@ -870,7 +870,8 @@ function engOf(sub){if(sub.sim&&LV.logs[sub.id]){const L=LV.logs[sub.id],l=L[L.l
  return sub.likes!=null||sub.comments!=null||sub.shares!=null?{l:sub.likes||0,c:sub.comments||0,s:sub.shares||0}:null}
 const serOf=log=>({views:log.map(a=>({t:Date.parse(a[0])/60000,c:a[1]})),likes:log.map(a=>({t:Date.parse(a[0])/60000,c:a[2]})),comments:log.map(a=>({t:Date.parse(a[0])/60000,c:a[3]})),shares:log.map(a=>({t:Date.parse(a[0])/60000,c:a[4]}))});
 function extRows(rw,s){const lc=s&&s.lastCheck?Date.parse(s.lastCheck)/60000:null;if(rw.length&&lc&&lc>rw[rw.length-1].t+1)return rw.concat([{i:rw.length+1,v:0,t:lc,c:rw[rw.length-1].c}]);return rw}
-function judge(sub,log){engOf(sub);const R=crJudge(log,sub&&sub.lastCheck);return R.err||R.span<LIVE_MIN_SPAN?{wait:1,n:R.n||0}:R}
+// the list badge waits like the review card: 9 view changes and 6 h of readings (radar.gs starts at 5 changes + 6 h)
+function judge(sub,log){engOf(sub);const R=crJudge(log,sub&&sub.lastCheck);return R.err||R.span<LIVE_MIN_SPAN||nChg(extRows(logRows(log),sub))<9?{wait:1,n:R.n||0}:R}
 const LIVE_MIN_SPAN=360; // like radar.gs: no tier for a live reel until 6 h of readings. Owner's 26 organic reels: 69% High at 2 h, 60% at 6 h, 30% at 8 h; CR flagged lelouchclips at ~5 h
 // Locked: the tool's own radar says so, or the hourly server check locked it (that lock sticks, see radar.gs)
 const isLk=s=>{const j=LV.judge[s.id];return !!(j&&!j.wait&&j.locked)||!!(LV.ver&&LV.ver[s.id]&&LV.ver[s.id].tier=='Locked')};
