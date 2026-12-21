@@ -225,6 +225,14 @@ html[data-skin=hacker] ::-webkit-scrollbar{width:9px;height:9px}html[data-skin=h
 <div class="panel" id="tp" style="display:none">
 <h2 class="tin">Test a clipper’s graph</h2>
 <small class="tin">Upload a log CSV (the file Live reels gives you from <b>Download log (CSV)</b>) or paste the scan log from your tracker. An uploaded or pasted log CSV is judged exactly like a Live reel. Both paste layouts work: one scan per line (<code>12, 148, Nov 20, 08:34 AM</code>), or your tracker’s block layout with scan number, time, <code>+views</code> and <code>=total</code> on separate lines. Times without AM/PM are read in time order.</small>
+<details id="tsimd" class="tin" style="margin:10px 0"><summary>Simulate a reel (demo data, not from Instagram)</summary>
+<small>Makes a fake reel from the 5 presets, the same way as on the Live reels tab, and judges it here like a Live reel. It is marked SIMULATED, is not saved, and shows the graph, card and verdict only: no log, no download. Never use it as evidence.</small>
+<div class="ctl" style="margin-top:8px"><label>Shape<select id="tsp"></select></label>
+<label>Engagement<select id="tss"></select></label>
+<label>Final views<input id="tsv" type="number" min="1000" step="1000" value="100000"></label>
+<label>Growth window (days)<input id="tsw" type="number" min="0.5" max="15" step="0.5" value="4"></label>
+<label>Days tracked so far<input id="tsd" type="number" min="1" max="30" step="1" value="10"></label></div>
+<div class="btns"><button class="b alt" id="tsadd">Show simulated reel</button></div></details>
 <textarea class="tin" id="paste" spellcheck="false" placeholder="1&#10;Nov 20, 1:00&#10;+500&#10;=500&#10;2&#10;Nov 20, 1:24&#10;+120&#10;=620"></textarea>
 <h2 class="tin" style="margin-top:12px">Likes, comments and shares logs</h2>
 <small class="tin">Same layouts as the views log: scan number, time, <code>+added</code> and <code>=total</code>. A loss is written <code>-16</code>, or shows as a lower <code>=total</code> (140 then 124). A line without a time takes the time of the views scan with the same number. Leave a box empty if there is no log. Comments and shares can be all zero.</small>
@@ -687,6 +695,8 @@ let HK=null;function paintAll(){if(!M)return;HK=M.main.hk||null;draw($('c1'),M.m
 let rvSt={k:'pending',d:null},pillM='views',showCmp=false,SER=null,EM={},TU=null;
 // the reel on screen that runs on Live reels' rules: the selected Live reel, or a log CSV uploaded in the tester
 const RL=()=>cur==7?LV.cur:cur==6&&TU?TU.sub:null,RLlog=()=>cur==7?(LV.logs[LV.sel]||[]):cur==6&&TU?TU.log:[];
+// a reel simulated in the tester (TU.gen): graph, card and verdict only. Its readings are never listed, copied, saved or downloaded
+const isGen=()=>cur==6&&!!TU&&!!TU.gen;
 const tMet=()=>cur==6&&!!(TU||window._tlog||Object.keys(EM).length);
 // relabel a views graph for likes / comments / shares
 const swU=(s,u)=>typeof s=='string'?s.replace(/Views/g,u[0].toUpperCase()+u.slice(1)).replace(/views/g,u):s;
@@ -703,7 +713,7 @@ const ICO={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="#6aa7f5" stroke-wid
  er:'<svg viewBox="0 0 24 24" fill="none" stroke="#e6c35c" stroke-width="2.4" stroke-linecap="round"><path d="M5 19L19 5"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>',
  shr:'<svg viewBox="0 0 24 24" fill="none" stroke="#3fcf9f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6"/></svg>'};
 function renderReview(){const e=window._exr,rd=window._rad,on=pov=='cr'&&cur>=6&&!!e&&!!rd,card=$('c1').parentNode;card.classList.toggle('rv',on);
- $('cmpb').hidden=!(cur>=6&&e&&pov=='cr');$('cmpb').classList.toggle('on',showCmp);$('saveb').hidden=!(cur>=6&&e);
+ $('cmpb').hidden=!(cur>=6&&e&&pov=='cr');$('cmpb').classList.toggle('on',showCmp);$('saveb').hidden=!(cur>=6&&e)||isGen();$('tcsv').hidden=isGen();
  if(!on){$('crx').innerHTML='';$('crf').innerHTML='';return}
  const s=sub(),V=e.B+e.tot,hasE=s.l!=null||s.c!=null||s.s!=null,er=hasE?((s.l||0)+(s.c||0)+(s.s||0))/V:null;
  const lockd=!!rd.locked||(cur==7&&!!LV.cur&&isLk(LV.cur)),rk=rd.tier=='Low'&&!lockd?'lo':rd.tier=='Medium'&&!lockd?'md':'hi',dd=d=>d.getDate()+' '+MO[d.getMonth()]+" '"+String(d.getFullYear()).slice(2);
@@ -712,7 +722,7 @@ function renderReview(){const e=window._exr,rd=window._rad,on=pov=='cr'&&cur>=6&
  const noA='<button class="apb lk" disabled title="Locked by the bot check: this clip cannot be approved">✓ Approve</button>',btn=rvSt.k=='approved'?'<button class="rjb" id="rvR">⊗ Reject</button>':rvSt.k=='rejected'?(lockd?'':'<button class="apb gr" id="rvA">✓ Approve</button>'):(lockd?noA:'<button class="apb" id="rvA">✓ Approve</button>')+'<button class="rjb" id="rvR">⊗ Reject</button>';
  const badge=lockd?`<span class="tipw"><span class="bdg hi lk">🔒 Locked</span><span class="tip"><b>🔒 Locked</b>Our bot check has no doubt this clip was botted, so it cannot be approved. ${esc(rd.lockWhy||'The hourly server check locked it.')}</span></span>`:rd.tier=='High'?`<span class="tipw"><span class="bdg hi">🤖 High bot risk</span><span class="tip"><b>🤖 High bot risk</b>Our bot check found strong signs of bot activity on this clip. Check the post before you pay for it.</span></span>`:'';
  const link=cur==7&&LV.cur?LV.cur.link:'',pay=s.cpm==null?null:Math.min(V/1000*s.cpm,s.cap==null?Infinity:s.cap);
- $('crx').innerHTML=`<div class="rvh"><div class="rvw">${cur==7&&LV.sel&&LV.cur&&LV.cur.thumb?`<img class="av" src="${LV.cur.thumb.replace(/"/g,'')}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='<div class=&quot;av&quot;></div>'">`:'<div class="av"></div>'}<div><div class="rvn">${(s.name||'Clipper').replace(/[<>&]/g,'')}${cur==7&&LV.cur&&LV.cur.sim?' <span class="bdg simb" style="padding:2px 7px;font-size:11px">SIMULATED</span>':''}</div><div class="rvs">${pd?dd(pd)+' ·':''}<button class="idc" id="rvId" title="Copy ID">${id} ⧉</button></div></div></div>
+ $('crx').innerHTML=`<div class="rvh"><div class="rvw">${cur==7&&LV.sel&&LV.cur&&LV.cur.thumb?`<img class="av" src="${LV.cur.thumb.replace(/"/g,'')}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='<div class=&quot;av&quot;></div>'">`:'<div class="av"></div>'}<div><div class="rvn">${(s.name||'Clipper').replace(/[<>&]/g,'')}${RL()&&RL().sim?' <span class="bdg simb" style="padding:2px 7px;font-size:11px">SIMULATED</span>':''}</div><div class="rvs">${pd?dd(pd)+' ·':''}<button class="idc" id="rvId" title="Copy ID">${id} ⧉</button></div></div></div>
  <div class="rvb">${badge}${st}${btn}</div></div>${RL()&&RL().note?`<div class="rvnote">⚠ ${esc(RL().note)}</div>`:''}
  <div class="pills">${[['views',ICO.eye,'Views',ck(V)],['likes',ICO.heart,'Likes',ck(s.l)],['comments',ICO.cmt,'Comments',ck(s.c)],['shares',ICO.shr,'Shares',ck(s.s)]]
  .concat(cur==7||tMet()?[['eng',ICO.er,'Engagement',er==null?'—':(er*100).toFixed(1)+'%']]:[]).map(p=>`<button class="pill${pillM==p[0]?' on':''}" data-m="${p[0]}" title="${p[2]}${cur==7||tMet()?'':' (paste a likes, comments or shares log to graph it)'}" style="cursor:${cur==7||tMet()?'pointer':'default'}">${p[1]}<span class="lb">${p[2]}</span><b>${p[3]}</b></button>`).join('')}</div>`;
@@ -819,12 +829,12 @@ function doScore(o){o=o||{};if(!o.rows&&cur==6&&TU)return tuShow(o);const txt=o.
  window._exr=r;if(fresh)hov=null;render();
  const RDx=window._rad||{score:r.bot,tier:r.tier=='Critical'?'High':r.tier,reasons:[],early:false},colr=RDx.tier=='Low'?'--ok':RDx.tier=='Medium'?'--md':'--hi',cp=compare(r,tgt),act=RDx.locked?'🔒 Locked, cannot be approved':RDx.tier=='High'?'Flagged':RDx.tier=='Medium'?'Hold for review':RDx.early?'Hold (too early)':'Pass';
  $('res').innerHTML=`<div class="score"><div class="big" style="color:var(${colr})">${RDx.score}</div><div><span class="tag" style="background:var(${colr})">${RDx.tier} bot risk</span> <strong>${act}</strong>${RDx.reason&&RDx.tier!='Low'?' · Reason: <strong>'+RDx.reason+'</strong>':''}${RDx.locked?'<br><small>'+esc(RDx.lockWhy)+'</small>':''}<br><small>Live bot detection (CR-style radar, ${cur==6?esc(tRadarName()):'built-in radar '+RADAR_VER})${LG?' · judged like Live reels':''}${RDx.early?' · early read: under 2 days of data':''}${cur==6&&!o.rows&&LG&&RDx.span<LIVE_MIN_SPAN?' · <b>under 6 h of readings: Live reels would not show a verdict yet</b>':''} · nearest preset: <strong>${NM[r.near]}</strong> (${r.match[r.near]}% match)</small></div></div>
- <div class="sv" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pnm" placeholder="Name for this shape" style="width:200px"><button class="b alt" id="psave">Save as preset</button><span id="pmsg" style="font-size:13px;color:var(--mut)"></span></div>
+ ${isGen()?'':'<div class="sv" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pnm" placeholder="Name for this shape" style="width:200px"><button class="b alt" id="psave">Save as preset</button><span id="pmsg" style="font-size:13px;color:var(--mut)"></span></div>'}
  <h2 style="margin-top:12px" id="why">Why</h2><ul class="fl why">${RDx.reasons.length?RDx.reasons.map(x=>`<li><b>${x.label}:</b> ${x.txt}</li>`).join(''):'<li>No bot signals triggered.</li>'}</ul>
  <details><summary>Every radar signal</summary><div class="tw" style="margin-top:6px"><table><thead><tr><th>Signal</th><th>Reading</th><th class="n">Strength</th><th class="n">Weight</th></tr></thead><tbody>${(RDx.signals||[]).map(x=>`<tr><td>${x.label}</td><td>${x.val}</td><td class="n">${Math.round(x.s*100)}%</td><td class="n">${Math.round(x.w*100)}%</td></tr>`).join('')}</tbody></table></div>
  <p><small>Calibrated on 15 real Content Rewards reviews (9 high bot risk, 6 not high: 2 orange, 4 green). Each signal acts like a separate alarm: risk = 1 − (1 − weight × strength) multiplied across signals. 0–34 Low, 35–59 Medium, 60+ High. Likes, comments and shares over time are checked whenever the log has them: Live reels, saved live graphs, or a pasted log with likes, comments and shares.</small></p></details>
  <details><summary>Preset shape checks (shape score ${r.bot})</summary><ul class="fl">${r.flags.length?r.flags.map(f=>'<li>'+f.t+'</li>').join(''):'<li>No shape flags triggered.</li>'}</ul></details>
- <div class="sec" id="h2hs">${h2h(r,cp)}</div><div class="sec" id="tsec"></div>
+ ${isGen()?'':`<div class="sec" id="h2hs">${h2h(r,cp)}</div><div class="sec" id="tsec"></div>`}
  <details><summary>Shape match to every preset</summary><div class="tw" style="margin-top:6px"><table><tbody>${NM.map((n,g)=>`<tr><td>${n}</td><td class="n">${r.match[g]}%</td></tr>`).join('')}</tbody></table></div></details>
  <details><summary>How the bot score was built</summary><div class="tw" style="margin-top:6px"><table><thead><tr><th>Check</th><th class="n">Value</th><th class="n">Risk points</th></tr></thead><tbody>${r.comp.map(x=>`<tr><td>${x.k}</td><td class="n">${x.val}</td><td class="n">${x.pts.toFixed(1)} / ${x.w}</td></tr>`).join('')}</tbody></table></div>
  <p><small>Score = 75% from the checks above (${r.F.toFixed(0)}) + 25% from the nearest presets’ risk (${r.prior.toFixed(0)}). 0 to 30 Pass, 31 to 60 Hold for review, 61 and up Flag. This reads the view-growth shape only. Engagement ratios, sources and the creator’s history still decide the close calls.</small></p></details>`;
@@ -1051,15 +1061,15 @@ function tuLoad(txt,file){const r=csvLog(txt);if(r.err){TU=null;window._exr=null
  $('sname').value=base;$('sdate').value=r.log[0][0].slice(0,10);$('slk').value=L[2]??'';$('scm').value=L[3]??'';$('ssh').value=L[4]??'';
  $('tmsg2').textContent='Loaded '+(file||'the pasted log')+': '+r.log.length+' reading'+(r.log.length==1?'':'s')+(r.bad?' ('+r.bad+' row'+(r.bad==1?'':'s')+' without a readable time skipped)':'')+'. It gets the same graph, bot check and review card as a reel on the Live reels tab.';tuShow();return true}
 function tuShow(o){o=o||{};if(!TU)return;const s=TU.sub,log=TU.log,rw=extRows(logRows(log),s),t0=Date.parse(log[0][0]),t1=Date.parse(log[log.length-1][0]);
- const head=`<b>${esc(s.name)}</b> · ${TU.file=='pasted log'?'pasted log CSV':'uploaded log'}${s.sim?' · <b>SIMULATED</b> (made from a preset, not Instagram data)':''} · ${nChg(rw)} view change${nChg(rw)==1?'':'s'} logged · ${fmtS(new Date(t0))} to ${fmtS(new Date(t1))} (${dur2((t1-t0)/60000)})`;
+ const head=`<b>${esc(s.name)}</b> · ${TU.gen?'made in this tab':TU.file=='pasted log'?'pasted log CSV':'uploaded log'}${s.sim?' · <b>SIMULATED</b> (made from a preset, not Instagram data)':''} · ${nChg(rw)} view change${nChg(rw)==1?'':'s'} logged · ${fmtS(new Date(t0))} to ${fmtS(new Date(t1))} (${dur2((t1-t0)/60000)})`;
  reelShow(s,log,head,!!o.keep)}
 $('tup').onclick=()=>$('tfile').click();
 $('tfile').onchange=()=>{const f=$('tfile').files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const txt=String(fr.result||'');$('tfile').value='';
   if(!txt.replace(/^\uFEFF/,'').trim()){$('tmsg2').innerHTML='<span class="neg">'+esc(f.name)+' is empty.</span>';return}
   if(isLogCsv(txt)){$('paste').value=txt.length<300000?txt:'';tuLoad(txt,f.name)}else{tuDrop();$('paste').value=txt;$('tmsg2').textContent='Loaded '+f.name+' as a scan log (not a log CSV).';doScore()}};fr.readAsText(f)};
-$('tcsv').onclick=()=>{const L=cur==6&&TU?TU.log:window._tcsv;if(!L||!L.length){$('tmsg2').innerHTML='<span class="neg">Nothing to download yet. Score a log that has times, or upload a log CSV.</span>';return}
+$('tcsv').onclick=()=>{if(isGen())return;const L=cur==6&&TU?TU.log:window._tcsv;if(!L||!L.length){$('tmsg2').innerHTML='<span class="neg">Nothing to download yet. Score a log that has times, or upload a log CSV.</span>';return}
  const nm=((TU?TU.sub.name:sub().name)||'clipper').replace(/[^\w.-]+/g,'_');dl(csvOf(L,null),(TU&&/^(reel|simulated|test)_/.test(nm)?nm:'test_'+nm)+'.csv','text/csv')};
-$('score').onclick=()=>{const t=$('paste').value;if(TU&&(t===TU.src||!t.trim()&&TU.src.length>=300000)){tuShow();return}if(isLogCsv(t)){tuLoad(t,'pasted log');return}tuDrop();$('tmsg2').textContent='';doScore()};
+$('score').onclick=()=>{const t=$('paste').value;if(isGen()&&!t.trim()){tuShow();return}if(TU&&(t===TU.src||!t.trim()&&TU.src.length>=300000)){tuShow();return}if(isLogCsv(t)){tuLoad(t,'pasted log');return}tuDrop();$('tmsg2').textContent='';doScore()};
 // radar version: the built-in radar() (identical to radar.gs in the kit) or a radar.gs file loaded from this computer
 const RADAR_VER='v3.13',RADAR_KIT='v3.31',RVK='radar_file',RPK='radar_pick';let RVF=null;
 function rvParse(src,name){const i=src.indexOf('function radar('),j=i<0?-1:src.indexOf('function dur2',i);if(i<0)throw new Error('no radar() function in it. Pick the radar.gs file from the kit.');if(j<0)throw new Error('radar() was found, but not the dur2() function that ends it in radar.gs. Pick the full radar.gs file from the kit.');
@@ -1093,9 +1103,13 @@ function genSim(p,sub){const r=prng(p.seed),td=LV.td||30,now=Date.now()/60000,T0
   if(t>=Te)break;const age=t-T0,pv=out.length>1?out[out.length-2]:null,cv=out[out.length-1],sh=pv&&cv[1]>0?(cv[1]-pv[1])/cv[1]*60/Math.max(1,(Date.parse(cv[0])-Date.parse(pv[0]))/60000):1;
   gapS=age<360||sh>=.03?15:sh>=.008?30:sh>=.002?60:Math.min(360,Math.max(60,gapS*2));if(age>7*1440)gapS=Math.max(gapS,60);t=Math.min(Te,t+gapS)}
  if(sub&&prev){[sub.views,sub.likes,sub.comments,sub.shares,sub.saves,sub.reach]=prev}return out}
-presetSelSim();function presetSelSim(){$('simp').innerHTML=NM.slice(0,5).map((n,g)=>`<option value="${g}">${n}</option>`).join('')}
-$('simadd').onclick=()=>{const g=+$('simp').value,st=$('sims').value,a=simList();
- a.unshift({id:'sim_'+Date.now().toString(36),preset:g,style:st=='auto'?AUTO[g]:st,views:Math.max(1000,+$('simv').value||100000),win:Math.min(15,Math.max(.5,+$('simw').value||4)),days:Math.min(30,Math.max(1,+$('simd2').value||10)),seed:Math.floor(Math.random()*1e9)});
+presetSelSim();function presetSelSim(){$('tss').innerHTML=$('sims').innerHTML;$('tsp').innerHTML=$('simp').innerHTML=NM.slice(0,5).map((n,g)=>`<option value="${g}">${n}</option>`).join('')}
+const simForm=(p,s,v,w,d)=>{const g=+$(p).value,st=$(s).value;return{id:'sim_'+Date.now().toString(36),preset:g,style:st=='auto'?AUTO[g]:st,views:Math.max(1000,+$(v).value||100000),win:Math.min(15,Math.max(.5,+$(w).value||4)),days:Math.min(30,Math.max(1,+$(d).value||10)),seed:Math.floor(Math.random()*1e9)}};
+$('tsadd').onclick=()=>{const s=simSub(simForm('tsp','tss','tsv','tsw','tsd')),log=genSim(s.p,s);
+ TU={gen:1,log,src:null,file:'simulated reel',sub:s};SER=null;window._tlog=null;EM={};lastTxt=null;hov=null;rvSt={k:'pending',d:null};pillM='views';['paste','plk','pcm','psh'].forEach(id=>$(id).value='');
+ $('sname').value=s.name;$('sdate').value=s.posted.slice(0,10);$('slk').value=s.likes??'';$('scm').value=s.comments??'';$('ssh').value=s.shares??'';
+ $('tmsg2').textContent='Simulated reel shown below. It is not saved: press Clear, or score another log, to remove it.';tuShow()};
+$('simadd').onclick=()=>{const a=simList();a.unshift(simForm('simp','sims','simv','simw','simd2'));
  simSave(a);LV.sel=a[0].id;liveRefresh(true)};
 function bindPresetSave(){const b=$('psave');if(!b)return;$('pnm').value=sub().name||'';b.onclick=()=>{const e=window._exr;if(!e)return;const name=$('pnm').value.trim();
  if(!name){$('pmsg').textContent='Give it a name first.';return}if(NM.some(n=>n.toLowerCase()==name.toLowerCase())){$('pmsg').textContent='That name is taken.';return}
@@ -1104,7 +1118,7 @@ function bindPresetSave(){const b=$('psave');if(!b)return;$('pnm').value=sub().n
 $('cmpb').onclick=()=>{showCmp=!showCmp;render()};
 const SVK='saved_graphs',svGet=()=>{try{return JSON.parse(localStorage.getItem(SVK)||'[]')}catch(e){return[]}},svSet=a=>{try{localStorage.setItem(SVK,JSON.stringify(a));return true}catch(e){return false}};
 function thin(a,n){if(!a||a.length<=n)return a;const o=[],st=(a.length-1)/(n-1);for(let k=0;k<n;k++)o.push(a[Math.round(k*st)]);return o}
-$('saveb').onclick=()=>{const e=window._exr;if(!e)return;const sb=sub();let text,series=null,link='';
+$('saveb').onclick=()=>{const e=window._exr;if(!e||isGen())return;const sb=sub();let text,series=null,link='';
  if(RL()){const log=RLlog(),rw=logRows(log);text=rw.map((q,i)=>`${i+1}\n${fmtS(new Date(q.t*60000))}\n+${q.v}\n=${q.c}`).join('\n');const sr=serOf(thin(log,600));series=sr;link=RL().link||''}
  else{text=$('paste').value;series=SER}
  const a=svGet(),item={id:Date.now().toString(36),name:sb.name||'Clip',saved:new Date().toISOString(),text,elogs:{l:$('plk').value,c:$('pcm').value,s:$('psh').value},base:$('base').checked,eng:{l:sb.l,c:sb.c,s:sb.s},cpm:sb.cpm,cap:sb.cap,date:sb.date,series,link};
@@ -1136,7 +1150,7 @@ function renderTrain(){const cs=trCases(),hi=(RS.cut&&RS.cut.high)||60,w={...DEF
  $('trset').value=JSON.stringify({w:{...DEFW,...(RS.w||{})},cut:{high:hi,med:(RS.cut&&RS.cut.med)||35}});
  $('trtb').querySelectorAll('[data-trdel]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(TRK,JSON.stringify(trUser().filter(x=>x.id!=b.dataset.trdel)))}catch(e){}delete sigCache[b.dataset.trdel];renderTrain()})}
 function applyRS(){try{localStorage.setItem(RSK,JSON.stringify(RS))}catch(e){}renderTrain();if(cur==6&&(window._exr||TU))doScore({keep:1,series:SER});if(cur==7){LV.judge={};liveRefresh(false)}}
-$('tradd').onclick=()=>{const r=window._rin;if(!r||!r.pts||r.pts.length<5){$('trmsg').textContent='Open a graph first (score a pasted log, or select a live reel).';return}
+$('tradd').onclick=()=>{if(isGen()){$('trmsg').textContent='This reel is simulated, so it cannot be a training case. Use real Content Rewards decisions only.';return}const r=window._rin;if(!r||!r.pts||r.pts.length<5){$('trmsg').textContent='Open a graph first (score a pasted log, or select a live reel).';return}
  const th=a=>a&&a.length>400?thin(a,400):a,ser=r.series?{likes:th((r.series.likes||[]).map(x=>[x.t,x.c])),comments:th((r.series.comments||[]).map(x=>[x.t,x.c])),shares:th((r.series.shares||[]).map(x=>[x.t,x.c]))}:null;
  const c={id:'u_'+Date.now().toString(36),name:$('trn').value.trim()||sub().name||'Case',verdict:$('trv').value,reason:$('trr').value.trim(),pts:th(r.pts.map(p=>[p.t,p.c])),eng:r.eng,series:ser,step:r.step!=null?r.step:cur==7};
  const a=trUser();a.push(c);try{localStorage.setItem(TRK,JSON.stringify(a))}catch(e){$('trmsg').textContent='Could not save (browser storage full or blocked).';return}
