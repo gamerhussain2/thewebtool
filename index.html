@@ -481,7 +481,10 @@ function radar(pts,opt){opt=opt||{};
  //   Instagram's first push: the burst starts at the first reading of a reel tracked from (near) posting, or within 90 min while views were still near 0.
  //   CR approved 20+ reels with exactly this shape (1-3k views in the first hour, then flat, 1-4% engagement), so a first push of up to 3,500 views
  //   does not count as a burst at any age, fading back in by 4,500 (CR flagged lelouchclips at 5,000; owner's botted c1600705 is 5,166).
- const push=!qs&&(mt-T0<=30||(mt-T0<=90&&quiet<.05)||(mt-T0<=360&&quiet<.25))&&C0<.2*Fv?clip((4500-m*G)/1000):0;
+ //   Where that first push started is read from the growth period only (first reading to the last time views rose). The burst window above widens as the
+ //   reel ages, so its start could move with no new views and switch this on or off (owner's 5f9aadf4: High 85, Low 0, High 90 at a constant 1,261 views).
+ const Tg=P.find(p=>p.c>=Fv).t,wp=Math.max(60,(Tg-T0)*.1);let mp=0,mpt=T0;P.forEach(p=>{const a=bl2(p.t,p.t+wp)?0:(at(p.t+wp)-p.c)/G,b=bl2(p.t-wp,p.t)?0:(p.c-at(p.t-wp))/G;if(a>mp){mp=a;mpt=p.t}if(b>mp){mp=b;mpt=p.t-wp}});
+ const qp=(at(mpt)-C0)/G,push=!qs&&(mpt-T0<=30||(mpt-T0<=90&&qp<.05)||(mpt-T0<=360&&qp<.25))&&C0<.2*Fv?clip((4500-m*G)/1000):0;
  add(qs?'burstq':'burst','Burst',(qs?1:(m-.35)/.35)*clip(span/1440)*(1-push),qs?.9:.45,Math.round(m*100)+'% of views in '+dur2(w),Math.round(m*100)+'% of the views arrived within '+dur2(w)+(quiet<.05&&mt-T0>span*.1?', after a quiet start':'')+'. Organic reels spread their growth out.');
  // 2 dead stop: views reach 99% and stay flat, and the climb did not slow down before stopping
  let t99=P.find(p=>p.c>=C0+.99*G).t;const tail=(Te-t99)/span,g0=t99-T0,w2=Math.max(30,g0*.15);
@@ -932,7 +935,8 @@ const LIVE_MIN_SPAN=360; // like radar.gs: no tier for a live reel until 6 h of 
 const isLk=s=>{const j=LV.judge[s.id];return !!(j&&!j.wait&&j.locked)||!!(LV.ver&&LV.ver[s.id]&&LV.ver[s.id].tier=='Locked')};
 const VERD=(j,e)=>!j?(e?['rj','Graph failed to load']:['pd','Loading…']):j.wait?['pd','Collecting data']:j.tier=='High'?['hi','High risk · '+j.score+(j.early?' (early)':'')]:j.tier=='Medium'?['md','Medium · '+j.score+(j.early?' (early)':'')]:['lo','Low · '+j.score+(j.early?' (early)':'')];
 const DEC=d=>d=='approved'?['ok','Approved']:d=='rejected'?['rj','Rejected']:['pd','Pending'];
-function lastHour(log){if(!log||log.length<2)return null;const L=log[log.length-1],t=Date.parse(L[0])-3600000;let b=log[0];for(const a of log){if(Date.parse(a[0])<=t)b=a;else break}return L[1]-b[1]}
+// the log only gets a row when a number changes, so the hour is counted back from now, not from the last row (an old +1 stayed on the list for weeks)
+function lastHour(log){if(!log||log.length<2)return null;const L=log[log.length-1],t=Date.now()-3600000;let b=log[0];for(const a of log){if(Date.parse(a[0])<=t)b=a;else break}return L[1]-b[1]}
 // tracker v3.6 stops reels with too few views (note 'Stopped: low views ...')
 const isLow=s=>!s.sim&&s.status=='done'&&/^Stopped: low views/.test(s.note||'');
 function dayOf(s,td){if(isLow(s))return'<b>Stopped: low views</b>';if(s.status=='done')return'Tracking finished';const d=Math.floor((Date.now()-Date.parse(s.posted||s.submitted))/86400000)+1;return'Day '+Math.min(d,td)+' of '+td}
@@ -965,8 +969,10 @@ function drawTT(){const b=$('ttbox');if(!b)return;if(!LV.url||LV.tt==null){b.sty
   catch(e){if(w)w.close();$('ttmsg').innerHTML='<span class="neg">'+esc(e.message)+'</span>'}};
  b.querySelectorAll('[data-ttrm]').forEach(x=>x.onclick=ev=>{ev.preventDefault();const n=x.dataset.ttrm;if(LV.ttrm!=n){LV.ttrm=n;drawTT();return}LV.ttrm=null;
   api({action:'ttremove',name:n}).then(j=>{LV.tt=j.tiktok||[];drawTT()}).catch(e=>alertMsg(e))})}
+// tuned settings (Train the radar) live in this browser only and re-score every reel at once: say so where the scores are shown
+const rsOn=()=>!!(RS.cut||RS.w);
 function drawStat(){drawTT();const a=LV.acc||[],u=usagePct(LV.usage),names=a.map(x=>typeof x=='string'?x:(x.username||x.name||x.id||'')).filter(Boolean),sims=simList().length;
- $('lvstat').innerHTML=(LV.url?`<span>${names.length?'Instagram accounts ('+names.length+'): '+names.map(n=>'@'+esc(n)).join(', '):'No accounts reported yet'}</span>`+(u?`<span class="${u.pct>75||u.wait?'warn':''}">Meta API usage ${Math.round(u.pct)}%${u.wait?' · blocked for '+u.wait+' min':''}${u.pct>75?' · close to the limit: raise POLL_MIN or stop some reels':''}</span>`:'<span>API usage: not reported yet</span>'):'<span>Tracker not connected</span>')+(LV.url?(LV.verOK?`<span>Server judging: on${(()=>{const t=Object.values(LV.ver||{}).map(v=>Date.parse(v.judgedAt)).filter(x=>!isNaN(x));return t.length?' · last run '+hm(new Date(Math.max(...t))):''})()}${Object.values(LV.ver||{}).some(v=>v.aiTier)?' · AI on':''}</span>`:'<span>Server judging: not connected (add the verdicts line to doGet)</span>'):'')+(sims?`<span>${sims} simulated reel${sims>1?'s':''}</span>`:'')}
+ $('lvstat').innerHTML=(LV.url?`<span>${names.length?'Instagram accounts ('+names.length+'): '+names.map(n=>'@'+esc(n)).join(', '):'No accounts reported yet'}</span>`+(u?`<span class="${u.pct>75||u.wait?'warn':''}">Meta API usage ${Math.round(u.pct)}%${u.wait?' · blocked for '+u.wait+' min':''}${u.pct>75?' · close to the limit: raise POLL_MIN or stop some reels':''}</span>`:'<span>API usage: not reported yet</span>'):'<span>Tracker not connected</span>')+(LV.url?(LV.verOK?`<span>Server judging: on${(()=>{const t=Object.values(LV.ver||{}).map(v=>Date.parse(v.judgedAt)).filter(x=>!isNaN(x));return t.length?' · last run '+hm(new Date(Math.max(...t))):''})()}${Object.values(LV.ver||{}).some(v=>v.aiTier)?' · AI on':''}</span>`:'<span>Server judging: not connected (add the verdicts line to doGet)</span>'):'')+(sims?`<span>${sims} simulated reel${sims>1?'s':''}</span>`:'')+(rsOn()?`<span class="warn">Tuned radar settings are on in this browser${RS.tuned?' (since '+fmtS(new Date(RS.tuned))+')':''}. Scores can differ from the default radar and the hourly server check. <a href="#trp" id="lvrs">See or reset them</a></span>`:'');const a2=$('lvrs');if(a2)a2.onclick=ev=>{ev.preventDefault();$('trd').open=true;$('trp').scrollIntoView({block:'start'})}}
 async function liveRefresh(manual){if(LV.busy)return;LV.busy=true;if(manual)$('lvst').textContent='Loading…';let err=null,subs=[];
  try{if(LV.url){const j=await api({action:'list'});subs=j.subs||[];LV.td=j.trackDays||15;LV.acc=j.accounts||[];LV.tt=j.tiktok||null;LV.usage=j.usage||null;try{const v=await api({action:'verdicts'});LV.ver={};(v.verdicts||[]).forEach(x=>LV.ver[x.id]=x);LV.verOK=true}catch(e){LV.verOK=false}}}catch(e){err=e}
  try{LV.subs=subs.concat(simList().map(simSub)).sort((a,b)=>Date.parse(b.submitted)-Date.parse(a.submitted));
@@ -1193,7 +1199,7 @@ $('tcsv').onclick=()=>{const L=cur==6&&TU?TU.log:window._tcsv;if(!L||!L.length){
  const nm=((TU?TU.sub.name:sub().name)||'clipper').replace(/[^\w.-]+/g,'_');dl(csvOf(L,null),(TU&&/^(reel|simulated|test)_/.test(nm)?nm:'test_'+nm)+'.csv','text/csv')};
 $('score').onclick=()=>{const t=$('paste').value;if(TU&&(t===TU.src||!t.trim()&&TU.src.length>=300000)){tuShow();return}if(isLogCsv(t)){tuLoad(t,'pasted log');return}tuDrop();$('tmsg2').textContent='';doScore()};
 // radar version: the built-in radar() (identical to radar.gs in the kit) or a radar.gs file loaded from this computer
-const RADAR_VER='v3.13',RADAR_KIT='v3.31',RVK='radar_file',RPK='radar_pick';let RVF=null;
+const RADAR_VER='v3.14',RADAR_KIT='v3.35',RVK='radar_file',RPK='radar_pick';let RVF=null;
 function rvParse(src,name){const i=src.indexOf('function radar('),j=i<0?-1:src.indexOf('function dur2',i);if(i<0)throw new Error('no radar() function in it. Pick the radar.gs file from the kit.');if(j<0)throw new Error('radar() was found, but not the dur2() function that ends it in radar.gs. Pick the full radar.gs file from the kit.');
  const k=src.indexOf('\n',j),code=src.slice(i,k<0?src.length:k+1),fn=new Function('"use strict";'+code+'\n;return radar;')();
  const t=fn([0,60,120,180,240,300,420,600,900].map((t,q)=>({t,c:[0,90,300,620,800,900,950,980,990][q]})),{step:false});if(!t||(!t.err&&(typeof t.score!='number'||!t.tier)))throw new Error('its radar() did not return a score.');
