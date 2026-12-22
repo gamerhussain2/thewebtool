@@ -143,39 +143,7 @@ img.av{object-fit:cover;border-radius:10px;width:40px;height:52px}
 .ov .crc{max-width:1500px;margin:0 auto}
 #oc1{height:max(260px,calc(100dvh - 330px))}#oc2{height:190px}
 .ov .sub{margin-top:10px}
-/* ===== Hacker terminal skin (cosmetic only; toggle top-right; saved on this device) ===== */
-html[data-skin=hacker]:root{--bg:#050805;--panel:#0b120c;--ink:#c9f7d3;--mut:#6f9c78;--grid:#14301b;--line:#1f4a2a;--acc:#39ff88;--accfg:#031006;--ok:#3fcf9f;--md:#f0a458;--hi:#ff5c6c;--c1:#4dd8ff;--c2:#39ff88;--c3:#f0a458;--c4:#c08ae8;--c5:#ff5c6c;color-scheme:dark}
-html[data-skin=hacker] body{font:14px/1.55 ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;background:radial-gradient(ellipse at top,#0a160c 0%,#050805 60%) fixed}
-html[data-skin=hacker] body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:70;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
-html[data-skin=hacker] body::after{content:"";position:fixed;left:0;right:0;top:0;height:90px;pointer-events:none;z-index:71;background:linear-gradient(180deg,transparent,rgba(57,255,136,.045),transparent);animation:hkscan 7s linear infinite;will-change:transform}
-@keyframes hkscan{from{transform:translateY(-100px)}to{transform:translateY(100vh)}}
-html[data-skin=hacker] h1{color:#39ff88;text-shadow:0 0 8px rgba(57,255,136,.35);font-size:21px}
-html[data-skin=hacker] h1::before{content:"root@toolofdoom:~$ ";color:#6f9c78;font-weight:400;text-shadow:none}
-html[data-skin=hacker] h1::after{content:"";display:inline-block;width:.55em;height:1em;margin-left:4px;vertical-align:-2px;background:#39ff88;animation:hkblink 1.05s steps(1) infinite}
-@keyframes hkblink{50%{opacity:0}}
-html[data-skin=hacker] h2{color:#39ff88}html[data-skin=hacker] h2::before{content:"> ";color:#6f9c78}
-html[data-skin=hacker] p.lede::before{content:"# ";color:#3c6b47}
-html[data-skin=hacker] .panel{border-radius:4px;box-shadow:0 0 0 1px rgba(57,255,136,.04),0 0 18px rgba(57,255,136,.04)}
-html[data-skin=hacker] .tabs button{border-radius:3px}
-html[data-skin=hacker] .tabs button::before{content:"./";color:var(--mut)}
-html[data-skin=hacker] .tabs button[aria-selected=true]::before{color:inherit}
-html[data-skin=hacker] .tabs button:hover,html[data-skin=hacker] button.b.alt:hover{border-color:#39ff88;box-shadow:0 0 8px rgba(57,255,136,.25)}
-html[data-skin=hacker] button.b,html[data-skin=hacker] input,html[data-skin=hacker] select,html[data-skin=hacker] textarea{border-radius:3px}
-html[data-skin=hacker] button.b:not(.alt){text-shadow:none;box-shadow:0 0 10px rgba(57,255,136,.25)}
-html[data-skin=hacker] input:focus,html[data-skin=hacker] select:focus,html[data-skin=hacker] textarea:focus{outline:none;border-color:#39ff88;box-shadow:0 0 0 2px rgba(57,255,136,.18)}
-html[data-skin=hacker] ::selection{background:#39ff88;color:#031006}
-html[data-skin=hacker] .crc{background:#070b08;border:1px solid #173a22}
-html[data-skin=hacker] .crc.reg{background:var(--panel)}
-html[data-skin=hacker] .lvr{border-radius:4px}
-html[data-skin=hacker] .lvr:hover{border-color:#2f7a45}
-html[data-skin=hacker] ::-webkit-scrollbar{width:9px;height:9px}html[data-skin=hacker] ::-webkit-scrollbar-thumb{background:#1f4a2a;border-radius:0}html[data-skin=hacker] ::-webkit-scrollbar-track{background:#050805}
-#skinb{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:10px;z-index:72;font:12px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);background:var(--panel);color:var(--mut);border-radius:4px;padding:4px 8px;cursor:pointer;opacity:.85}
-#skinb:hover{opacity:1;color:var(--ink)}
-@media (prefers-reduced-motion:reduce){html[data-skin=hacker] body::after{display:none}html[data-skin=hacker] h1::after{animation:none}}
-@media print{html[data-skin=hacker] body::before,html[data-skin=hacker] body::after,#skinb{display:none}}
-</style>
-<script>try{document.documentElement.dataset.skin=localStorage.getItem("skin")||"hacker"}catch(e){document.documentElement.dataset.skin="hacker"}</script>
-</head><body><button id="skinb" type="button" title="Switch look (cosmetic only)"></button><main>
+</style></head><body><main>
 <h1>Scan simulator and graph risk tester</h1>
 <p class="lede">Run the five preset shapes through a scanner, then paste a clipper’s scan log and see how close it sits to each preset, with a bot score and flags.</p>
 <div class="tabs" id="tabs" role="tablist"></div>
@@ -552,6 +520,7 @@ function dur2(m){return m<120?Math.round(m)+' min':m<2880?(m/60).toFixed(m<600?1
 function shapeOf(e){const out=[];for(let k=0;k<=12;k++)out.push(Math.round(10000*Math.min(1,e.at(k/12))));for(let k=1;k<=12;k++)out[k]=Math.max(out[k],out[k-1]);out[12]=Math.max(out[12],1);return out}
 function addPreset(name,p,prior){NM.push(name);P.push(p);PRIOR.push(prior);EP.push(epOf(p));PZ.push(pzOf(P.length-1));return P.length-1}
 /*ENDPURE*/
+
 const $=id=>document.getElementById(id),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(),col=g=>g<5?css('--c'+(g+1)):['#0ea5e9','#e11d48','#65a30d','#ca8a04','#7c3aed','#db2777','#0891b2','#ea580c'][(g-5)%8];
 const S=[[46,25],[48,26],[56,29],[50,27],[52,28]].map(a=>({n:a[0],m:a[1],tot:10000,noise:8,win:0,minV:0,lr:6,cr:0.4,sr:0.8,beh:'organic'}));
 let cur=0,timer=null,shown=0,rows=[],sel=[],pov='cr',met='cum',hov=null,ovOpen=false,M=null,tgt=1,lastTxt=null,TW={mode:'keep',m:20,fmt:'block',drop:false};
@@ -787,7 +756,7 @@ $('base').onchange=()=>{if(window._exr)doScore({keep:1})};
 $('chk').onchange=e=>{sel[+e.target.dataset.g]=e.target.checked?1:0;render()};
 $('smp').onchange=()=>{const g=$('smp').value;if(g==='')return;SER=null;tuDrop();$('tmsg2').textContent='';if(g=='ex')$('paste').value=EX;else{const r=sim(+g,S[+g],t0());const E=simEng(r,S[+g],+g*13+1),lg=a=>r.map((q,i)=>[q.i,'+'+(a[i]-(i?a[i-1]:0)),'='+a[i],fmt(q.t)].join(', ')).join('\n');$('paste').value='SCANS, views add recorded, time captured\n'+r.map(q=>[q.i,q.v,fmt(q.t)].join(', ')).join('\n');$('plk').value=lg(E.lk);$('pcm').value=lg(E.cm);$('psh').value=lg(E.sh)}
  if(g=='ex')['plk','pcm','psh'].forEach(id=>$(id).value='');$('smp').value='';doScore()};
-$('clr').onclick=()=>{rvSt={k:'pending',d:null};SER=null;tuDrop();window._tcsv=null;$('tmsg2').textContent='';window._tlog=null;EM={};['plk','pcm','psh'].forEach(id=>$(id).value='');window._rad=null;$('paste').value='';$('res').innerHTML='';$('pnote').innerHTML='';window._exr=null;lastTxt=null;hov=null;render()};
+$('clr').onclick=()=>{rvSt={k:'pending',d:null};SER=null;tuDrop();window._tcsv=null;$('tmsg2').textContent='';window._tlog=null;window._targetFullSource=null;EM={};['plk','pcm','psh'].forEach(id=>$(id).value='');window._rad=null;$('paste').value='';$('res').innerHTML='';$('pnote').innerHTML='';window._exr=null;lastTxt=null;hov=null;render()};
 function doScore(o){o=o||{};if(!o.rows&&cur==6&&TU)return tuShow(o);const txt=o.rows?null:$('paste').value,rw=o.rows||parse(txt),kk=o.rows?'live:'+o.key:[txt,$('plk').value,$('pcm').value,$('psh').value].join('\u0001'),fresh=kk!==lastTxt;
  if(fresh&&!o.keep){if(!o.rows)rvSt={k:'pending',d:null};$('base').checked=o.base!=null?o.base:looksBase(rw);lastTxt=kk;const md=med(rw.slice(1).filter((r,i)=>r.t!=null&&rw[i].t!=null).map((r,i)=>r.t-rw[i].t));if(md>0)TW.m=Math.max(1,Math.round(md))}
  const sv=rw.reduce((s,r)=>s+r.v,0),hasT=rw.length&&rw.every(r=>r.t!==null);
@@ -803,7 +772,18 @@ function doScore(o){o=o||{};if(!o.rows&&cur==6&&TU)return tuShow(o);const txt=o.
   if(hasT&&rw.length>=2){let cu=0;const L=rw.map(r=>{cu+=r.v;return[r.t,cu,null,null,null]});
    Object.values(ext).forEach(x=>x.rows.forEach(r=>{if(r.t==null)return;const a=[r.t,null,null,null,null];a[x.col]=r.tot;L.push(a)}));
    L.sort((a,b)=>a[0]-b[0]);for(let k=L.length-1;k>0;k--)if(L[k][0]===L[k-1][0]){for(let j=1;j<5;j++)if(L[k-1][j]==null)L[k-1][j]=L[k][j];L.splice(k,1)}PL=L.map(a=>[new Date(a[0]*60000).toISOString(),a[1],a[2],a[3],a[4],null,null]);if(Object.keys(ext).length)window._tlog=PL}
-  if(fresh&&!o.keep){$('slk').value=ext.likes?ext.likes.rows[ext.likes.rows.length-1].tot:'';$('scm').value=ext.comments?ext.comments.rows[ext.comments.rows.length-1].tot:'';$('ssh').value=ext.shares?ext.shares.rows[ext.shares.rows.length-1].tot:''}}else window._tlog=null;
+  // Preserve the complete source timeline for the corrected full-log export. Missing metrics stay null.
+  window._targetFullSource=PL|| (hasT?rw.map(r=>[new Date(r.t*60000).toISOString(),null,r.lk??null,r.cm??null,r.sh??null,r.saves??null,r.reach??null]):null);
+  if(fresh&&!o.keep){$('slk').value=ext.likes?ext.likes.rows[ext.likes.rows.length-1].tot:'';$('scm').value=ext.comments?ext.comments.rows[ext.comments.rows.length-1].tot:'';$('ssh').value=ext.shares?ext.shares.rows[ext.shares.rows.length-1].tot:''}}else {
+  window._tlog=null;
+  // Live Reels and uploaded-CSV paths call doScore with pre-parsed rows.
+  // Their original full log is passed as o.log; preserve it for target exports.
+  const sourceLog=o.log||window._tcsv||(typeof LV!=='undefined'&&LV.logs&&LV.sel?LV.logs[LV.sel]:null);
+  if(Array.isArray(sourceLog)&&sourceLog.length)window._targetFullSource=sourceLog.map(a=>[
+   a[0] instanceof Date?a[0].toISOString():a[0],
+   ...a.slice(1,7)
+  ]);
+ }
  const tSer=window._tlog?serOf(window._tlog):null;
  $('pnote').innerHTML=rw.length?`Read <b>${rw.length} scans</b>, <b>${nf(sv)} views</b>${hasT?' from '+fmtS(new Date(Math.min(...rw.map(r=>r.t))*60000))+' to '+fmtS(new Date(Math.max(...rw.map(r=>r.t))*60000)):', no times'}${$('base').checked?` · scan 1 (${nf(rw[0].v)} views) treated as the starting count, so growth is measured on the other ${nf(sv-rw[0].v)}`:''}.`+(rw.notes||[]).filter(n=>!/^Engagement read/.test(n)).map(n=>'<br>'+n).join('')+engNote:'';
  const sb=sub(),eng=sb.l!=null||sb.c!=null||sb.s!=null?{l:sb.l||0,c:sb.c||0,s:sb.s||0}:null,r=score(rw,{base:$('base').checked,eng});if(r.err){$('res').innerHTML='<p>'+r.err+'</p>';window._exr=null;window._rad=null;window._tcsv=null;render();return}
@@ -843,8 +823,91 @@ function h2h(e,c){const G=e.tot,B=e.B,nm=NM[c.g],at=x=>e.hasT?fmtS(new Date((e.O
  ${c.cps.map(q=>`<tr><td>${pc(q.x)}</td><td>${at(q.x)}</td><td class="n">${nf(B+q.c*G)}</td><td class="n">${nf(B+q.p*G)}</td><td class="n ${cls(q.c-q.p)}">${(q.c>=q.p?'+':'−')+nf(Math.abs(q.c-q.p)*G)} (${pts(q.c-q.p)})</td></tr>`).join('')}</tbody></table></div>
  <h2 style="margin-top:12px">Phase by phase (12 equal slices of growth time)</h2><div class="tw"><table><thead><tr><th>Phase</th><th>Time window</th><th class="n">Clipper +views</th><th class="n">${nm} +views</th><th class="n">Difference</th></tr></thead><tbody>
  ${c.ph.map((q,k)=>`<tr><td>${k+1}</td><td>${at(q.a)} to ${at(q.b)}</td><td class="n">${nf(q.c*G)}</td><td class="n">${nf(q.p*G)}</td><td class="n ${cls(q.c-q.p)}">${(q.c>=q.p?'+':'−')+nf(Math.abs(q.c-q.p)*G)} (${pts(q.c-q.p)})</td></tr>`).join('')}</tbody></table></div>`}
-function renderTarget(){const e=window._exr;if(!e||!$('tsec'))return;const nm=NM[tgt],tw=tweak(e,tgt,TW),txt=logText(tw,TW.fmt);
- const chk=score(parse(txt),{base:!!e.first}),keep=TW.mode!='even'||!e.hasT,moved=keep?tw.reduce((s,r)=>s+(r.o!=null&&!r.base?Math.abs(r.v-r.o):0),0)/2:null;
+function targetSourceRows(){
+ // Prefer the exact selected/uploaded log. Fall back only when the active workflow has no explicit log.
+ const candidates=[window._targetFullSource,window._tcsv,window._tlog];
+ for(const candidate of candidates){
+  if(!Array.isArray(candidate)||!candidate.length)continue;
+  const rows=candidate.map(a=>{
+   if(!Array.isArray(a)||a.length<2)return null;
+   const ms=a[0] instanceof Date?a[0].getTime():Date.parse(a[0]);
+   if(!Number.isFinite(ms))return null;
+   return [new Date(ms).toISOString(),...a.slice(1,7)];
+  }).filter(Boolean).sort((a,b)=>Date.parse(a[0])-Date.parse(b[0]));
+  if(rows.length)return rows;
+ }
+ return [];
+}
+function csvCell(v){const x=String(v==null?'':v);return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}
+function targetFullCsv(e,tw){
+ // Auditable head-to-head export: original submission observations plus a separate preset reference.
+ const src=targetSourceRows();
+ const ref=(tw||[]).filter(r=>r&&r.t!=null&&Number.isFinite(r.c))
+  .map(r=>({t:r.t*60000,c:r.c})).sort((a,b)=>a.t-b.t);
+ const interp=t=>{
+  if(!ref.length||!Number.isFinite(t))return null;
+  if(t<=ref[0].t)return ref[0].c;
+  if(t>=ref[ref.length-1].t)return ref[ref.length-1].c;
+  let i=1;while(i<ref.length&&ref[i].t<t)i++;
+  const a=ref[i-1],b=ref[i];
+  return b.t>a.t?a.c+(b.c-a.c)*(t-a.t)/(b.t-a.t):b.c;
+ };
+ const header=['time','actual_views','preset_target_views','views_difference','likes','comments','shares','saves','reach'];
+ const rows=src.map(a=>{
+  const ms=Date.parse(a[0]),actual=a[1]==null?'':a[1],target=interp(ms);
+  const delta=actual!==''&&target!=null?Math.round((+actual-target)*100)/100:'';
+  return [a[0],actual,target==null?'':Math.round(target),delta,...a.slice(2,7).map(v=>v==null?'':v)];
+ });
+ return [header,...rows].map(r=>r.map(csvCell).join(',')).join('\n');
+}
+function targetLogCsv(e,tw){
+ // Offline synthetic benchmark: view totals follow the selected preset at the target scan timestamps.
+ // Other metrics are time-remapped from the selected source only; no values are invented.
+ const header=['time','views','likes','comments','shares','saves','reach'];
+ const src=targetSourceRows(),srcT=src.map(a=>Date.parse(a[0]));
+ const series=k=>src.map((a,i)=>({t:srcT[i],v:a[k]}))
+  .filter(x=>Number.isFinite(x.t)&&x.v!=null&&Number.isFinite(+x.v))
+  .sort((a,b)=>a.t-b.t);
+ const interp=(arr,t)=>{
+  if(!arr.length||!Number.isFinite(t))return '';
+  if(t<=arr[0].t)return Math.round(+arr[0].v);
+  if(t>=arr[arr.length-1].t)return Math.round(+arr[arr.length-1].v);
+  let i=1;while(i<arr.length&&arr[i].t<t)i++;
+  const a=arr[i-1],b=arr[i];
+  if(b.t<=a.t)return Math.round(+b.v);
+  return Math.round(+a.v+(+b.v-+a.v)*(t-a.t)/(b.t-a.t));
+ };
+ const metricSeries=[2,3,4,5,6].map(k=>series(k));
+ const last=[null,null,null,null,null];
+ const rows=(tw||[]).filter(r=>r&&r.t!=null&&Number.isFinite(r.t)&&Number.isFinite(r.c)).map(r=>{
+  const ms=r.t*60000;
+  const vals=metricSeries.map((arr,j)=>{
+   const v=interp(arr,ms);
+   if(v==='')return '';
+   // Engagement and reach are cumulative counts: keep integer, non-negative, non-decreasing histories.
+   const n=Math.max(last[j]==null?0:last[j],Math.max(0,Math.round(v)));
+   last[j]=n;return n;
+  });
+  return [new Date(ms).toISOString(),Math.max(0,Math.round(r.c)),...vals];
+ });
+ if(!rows.length)return [header].map(r=>r.map(csvCell).join(',')).join('\n');
+ return [header,...rows].map(r=>r.map(csvCell).join(',')).join('\n');
+}
+function actualSourceCsv(){
+ const src=targetSourceRows(),header=['time','views','likes','comments','shares','saves','reach'];
+ return [header,...src].map(r=>r.map(csvCell).join(',')).join('\n');
+}
+function targetPresetHasFlat(g){const p=P[g];return Array.isArray(p)&&p.some((v,i)=>i>0&&v===p[i-1])}
+function targetNamePart(v){return String(v==null?'':v).trim().replace(/[\\/:*?"<>|+()\r\n]+/g,'_').replace(/\s+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'').slice(0,80)||'unnamed'}
+function targetLogFilename(e,tw,nm){
+ const sourceName=(TU&&TU.sub&&TU.sub.name)||(cur==7&&LV.cur&&LV.cur.name)||sub().name||'submission';
+ const finalViews=(tw||[]).filter(r=>r&&Number.isFinite(r.c)).slice(-1)[0];
+ const views=finalViews?Math.round(finalViews.c):Math.round((e&&e.B||0)+(e&&e.tot||0));
+ // Explicit marker prevents this synthetic benchmark from being mistaken for a genuine tracker export.
+ return `targetlog(${targetNamePart(nm)}+${targetNamePart(sourceName)}+${views})_SYNTHETIC_TEST_ONLY.csv`;
+}
+function renderTarget(){const e=window._exr;if(!e||!$('tsec'))return;const nm=NM[tgt],keepPresetFlats=targetPresetHasFlat(tgt);if(keepPresetFlats&&TW.drop)TW.drop=false;const tw=tweak(e,tgt,TW),txt=logText(tw,TW.fmt),fullCsv=targetFullCsv(e,tw),targetCsv=targetLogCsv(e,tw),targetFile=targetLogFilename(e,tw,nm);
+ const chk=score(parse(txt),{base:!!e.first});let targetVerdict={err:'Target radar evaluation unavailable.'};try{const targetParsed=csvLog(targetCsv);targetVerdict=targetParsed.log?crJudge(targetParsed.log,null,cur==6?tRadar():radar):{err:targetParsed.err||'No timestamped target rows.'}}catch(err){targetVerdict={err:err.message||String(err)}}const keep=TW.mode!='even'||!e.hasT,moved=keep?tw.reduce((s,r)=>s+(r.o!=null&&!r.base?Math.abs(r.v-r.o):0),0)/2:null;
  const big=keep?tw.filter(r=>!r.base&&r.o!=null).map(r=>({r,d:r.v-r.o})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3):[];
  const tm=r=>r.t!=null?fmtS(new Date(r.t*60000)):'';
  $('tsec').innerHTML=`<h2>Target log: this clip reshaped to follow ${nm}</h2>
@@ -852,18 +915,21 @@ function renderTarget(){const e=window._exr;if(!e||!$('tsec'))return;const nm=NM
  <div class="ctl" style="margin-top:10px"><label>Scan times<select id="tmode"><option value="keep">Keep the clipper’s scan times</option><option value="even"${e.hasT?'':' disabled'}>Even interval</option></select></label>
  <label>Interval (minutes)<input id="tm" type="number" min="1" max="720" value="${TW.m}"${TW.mode=='even'&&e.hasT?'':' disabled'}></label>
  <label>Output layout<select id="tfmt"><option value="block">Block (your tracker)</option><option value="line">One line per scan</option></select></label>
- <label class="ck"><span><input type="checkbox" id="tdrop"${TW.drop?' checked':''}> Drop +0 scans</span><small>Your tracker never logs +0. Dropping them hides flat stretches, so staircase-type shapes look like slow ramps.</small></label></div>
- <p>${keep?`To match ${nm}, <b>${nf(moved)} views</b> move between scans. Biggest changes: ${big.map(b=>`scan ${b.r.i} ${tm(b.r)} ${b.d>0?'+':'−'}${nf(Math.abs(b.d))}`).join(', ')}.<br>`:''}Check: this target log scores <b>${chk.err?'n/a':chk.match[tgt]+'%'}</b> shape match to ${nm} in this tool${chk.err?'':`, bot score ${chk.bot} (${chk.tier})`}.${!chk.err&&chk.match[tgt]<80&&TW.drop?` <b class="neg">Dropping +0 scans removes the flat stretches this preset needs. Untick “Drop +0 scans” for a faithful target.</b>`:''}</p>
+ <label class="ck"><span><input type="checkbox" id="tdrop"${TW.drop?' checked':''}${keepPresetFlats?' disabled':''}> Drop +0 scans</span><small>${keepPresetFlats?'Disabled for this preset: zero-view scans are required to reproduce its flat steps.':'Dropping +0 scans removes flat stretches; keep them when comparing staircase-like references.'}</small></label></div>
+ <p>${keep?`To match ${nm}, <b>${nf(moved)} views</b> move between scans. Biggest changes: ${big.map(b=>`scan ${b.r.i} ${tm(b.r)} ${b.d>0?'+':'−'}${nf(Math.abs(b.d))}`).join(', ')}.<br>`:''}Preset shape match: <b>${chk.err?'n/a':chk.match[tgt]+'%'}</b>. Same radar used for this tab: <b>${targetVerdict.err?'n/a':targetVerdict.score+' · '+targetVerdict.tier}</b>${targetVerdict.err?' · '+esc(targetVerdict.err):''}.${!chk.err&&chk.match[tgt]<80&&TW.drop?` <b class="neg">Dropping +0 scans removes the flat stretches this preset needs. Untick “Drop +0 scans” for a faithful target.</b>`:''}</p>
  <div class="tw"><table><thead><tr><th class="n">Scan</th><th>Time</th>${keep?'<th class="n">Clipper +views</th>':''}<th class="n">Target +views</th>${keep?'<th class="n">Change</th>':''}<th class="n">Target total</th></tr></thead><tbody>
  ${tw.map(r=>{const d=r.o!=null?r.v-r.o:0;return`<tr><td class="n">${r.i}</td><td>${tm(r)}</td>${keep?`<td class="n">${r.o!=null?nf(r.o):''}</td>`:''}<td class="n">${nf(r.v)}</td>${keep?`<td class="n ${r.base||Math.abs(d)<1?'':d>0?'pos':'neg'}">${r.base?'starting count':(d>0?'+':d<0?'−':'')+nf(Math.abs(d))}</td>`:''}<td class="n">${nf(r.c)}</td></tr>`}).join('')}</tbody></table></div>
  <textarea id="tout" readonly spellcheck="false">${txt}</textarea>
- <div class="btns"><button class="b" id="tcopy">Copy target log</button><button class="b alt" id="tdl">Download .txt</button><span id="tst" style="color:var(--mut);font-size:13px"></span></div>
- <small>Synthetic reference built by this tool. It is not real view data; don’t present it as evidence.</small>`;
+ <div class="btns"><button class="b" id="tcopy">Copy target log</button><button class="b alt" id="tdl">Download .txt</button><button class="b" id="ttargetcsv">Download target log (CSV)</button><button class="b alt" id="tactualcsv">Download actual log (CSV)</button><button class="b alt" id="tfullcsv">Download head-to-head comparison (CSV)</button><span id="tst" style="color:var(--mut);font-size:13px"></span></div>
+ <small>Target CSV is a synthetic offline benchmark. Its cumulative views follow the selected preset; available engagement/reach histories are time-remapped from the selected source. Missing metrics stay blank. The target radar result above is measured, not forced. The filename is marked SYNTHETIC_TEST_ONLY; this is not actual platform activity. The separate comparison CSV preserves the original observations and adds preset_target_views and views_difference.</small>`;
  $('tmode').value=keep?'keep':'even';$('tfmt').value=TW.fmt;
  $('tmode').onchange=()=>{TW.mode=$('tmode').value;renderTarget()};$('tm').onchange=()=>{TW.m=Math.min(720,Math.max(1,+$('tm').value||20));renderTarget()};
  $('tfmt').onchange=()=>{TW.fmt=$('tfmt').value;renderTarget()};$('tdrop').onchange=()=>{TW.drop=$('tdrop').checked;renderTarget()};
  $('tcopy').onclick=()=>{const t=$('tout');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>$('tst').textContent='Copied.',()=>{t.select();document.execCommand('copy');$('tst').textContent='Copied.'})};
- $('tdl').onclick=()=>dl(txt,'target_'+nm.replace(/ /g,'_')+'.txt','text/plain')}
+ $('tdl').onclick=()=>dl(txt,'target_'+nm.replace(/ /g,'_')+'.txt','text/plain');
+ $('ttargetcsv').onclick=()=>{if(!tw.length||targetCsv.split('\n').length<2){$('tst').textContent='No timestamped target scans to export. Check that the source log contains valid timestamps.';return}dl(targetCsv,targetFile,'text/csv');$('tst').textContent='Downloaded '+targetFile};
+ $('tactualcsv').onclick=()=>{const csv=actualSourceCsv();if(csv.split('\n').length<2){$('tst').textContent='No source log available to export.';return}dl(csv,'actual_'+targetNamePart((TU&&TU.sub&&TU.sub.name)||(cur==7&&LV.cur&&LV.cur.name)||sub().name)+'.csv','text/csv')};
+ $('tfullcsv').onclick=()=>dl(fullCsv,'comparison_'+targetNamePart(nm)+'_actual_vs_preset.csv','text/csv')}
 
 /* ---------- live reels (Google Sheet tracker: tracker.gs) ---------- */
 /* ---------- one judge for Live reels, the clipper tester and radar.gs ---------- */
@@ -931,8 +997,7 @@ async function getLog(s,max){if(s.sim)return genSim(s.p,s);const l=await api({ac
 const logKey=s=>(s.lastCheck||'')+'|'+s.status+'|'+(s.views??'');
 function keepLog(s,log,max){LV.logs[s.id]=log;LV.got[s.id]={k:logKey(s),max};delete LV.lerr[s.id];LV.judge[s.id]=judge(s,log)}
 const fresh=(s,max)=>!s.sim&&LV.logs[s.id]&&LV.got[s.id]&&LV.got[s.id].k==logKey(s)&&LV.got[s.id].max>=max;
-// many logs in one request (tracker v3.4 'logs' action); an older tracker answers 'Unknown action', then the tool falls back to one request per reel
-async function getLogs(list,max){if(!LV.noBulk&&list.length>1){const ch=[];for(let i=0;i<list.length;i+=25)ch.push(list.slice(i,i+25));
+// many logs in one request (tracker v3.4 'logs' action); an older tracker answers 'Unknown action', then the tool falls back to one request per reelasync function getLogs(list,max){if(!LV.noBulk&&list.length>1){const ch=[];for(let i=0;i<list.length;i+=25)ch.push(list.slice(i,i+25));
   try{await Promise.all([0,1].map(async()=>{while(ch.length){const c=ch.shift();try{const j=await api({action:'logs',ids:c.map(s=>s.id).join(','),max});c.forEach(s=>{const l=j.logs&&j.logs[s.id];if(l)keepLog(s,l,max);else LV.lerr[s.id]='No log came back for this reel'})}
     catch(e){if(/unknown action/i.test(e.message)){LV.noBulk=true;throw e}c.forEach(s=>LV.lerr[s.id]=e.message)}}}));return}catch(e){if(!LV.noBulk)return}}
  const q=[...list];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const s=q.shift();try{await getLog(s,max)}catch(e){LV.lerr[s.id]=e.message}}}))}
@@ -1047,7 +1112,7 @@ function tuDrop(){if(TU){TU=null;['sname','sdate','slk','scm','ssh'].forEach(id=
 function tuLoad(txt,file){const r=csvLog(txt);if(r.err){TU=null;window._exr=null;window._rad=null;window._tcsv=null;$('res').innerHTML='';$('pnote').innerHTML='';render();$('tmsg2').innerHTML='<span class="neg">Could not read '+esc(file||'the log')+': '+esc(r.err)+'</span>';return false}
  const base=String(file||'log').replace(/\.(csv|txt)$/i,''),m=base.match(/^(?:reel|simulated|test)_(.+)$/),id=(m?m[1]:hid(txt)).slice(0,24);
  TU={log:r.log,src:txt,file:file||'pasted log',sub:{id,name:base,link:'',lastCheck:r.log[r.log.length-1][0],note:'',status:'done',decision:'pending',sim:/^simulated_/.test(base)?1:0}};
- const L=r.log[r.log.length-1];SER=null;window._tlog=null;EM={};lastTxt=null;rvSt={k:'pending',d:null};pillM='views';['plk','pcm','psh'].forEach(id=>$(id).value='');
+ const L=r.log[r.log.length-1];SER=null;window._tlog=null;window._targetFullSource=null;EM={};lastTxt=null;rvSt={k:'pending',d:null};pillM='views';['plk','pcm','psh'].forEach(id=>$(id).value='');
  $('sname').value=base;$('sdate').value=r.log[0][0].slice(0,10);$('slk').value=L[2]??'';$('scm').value=L[3]??'';$('ssh').value=L[4]??'';
  $('tmsg2').textContent='Loaded '+(file||'the pasted log')+': '+r.log.length+' reading'+(r.log.length==1?'':'s')+(r.bad?' ('+r.bad+' row'+(r.bad==1?'':'s')+' without a readable time skipped)':'')+'. It gets the same graph, bot check and review card as a reel on the Live reels tab.';tuShow();return true}
 function tuShow(o){o=o||{};if(!TU)return;const s=TU.sub,log=TU.log,rw=extRows(logRows(log),s),t0=Date.parse(log[0][0]),t1=Date.parse(log[log.length-1][0]);
@@ -1153,5 +1218,4 @@ $('trcopy').onclick=()=>{const t=$('trset');(navigator.clipboard?navigator.clipb
 renderTrain();
 addEventListener('resize',render);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
 sync();tab(LV.url||simList().length?7:0);
-</script><script>(function(){var b=document.getElementById("skinb"),r=document.documentElement;function lab(){b.textContent=r.dataset.skin==="hacker"?"[ plain look ]":"[ hacker look ]"}lab();b.onclick=function(){r.dataset.skin=r.dataset.skin==="hacker"?"plain":"hacker";try{localStorage.setItem("skin",r.dataset.skin)}catch(e){}lab();dispatchEvent(new Event("resize"))}})();</script>
-</body></html>
+</script></body></html>
