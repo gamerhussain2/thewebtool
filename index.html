@@ -997,7 +997,8 @@ async function getLog(s,max){if(s.sim)return genSim(s.p,s);const l=await api({ac
 const logKey=s=>(s.lastCheck||'')+'|'+s.status+'|'+(s.views??'');
 function keepLog(s,log,max){LV.logs[s.id]=log;LV.got[s.id]={k:logKey(s),max};delete LV.lerr[s.id];LV.judge[s.id]=judge(s,log)}
 const fresh=(s,max)=>!s.sim&&LV.logs[s.id]&&LV.got[s.id]&&LV.got[s.id].k==logKey(s)&&LV.got[s.id].max>=max;
-// many logs in one request (tracker v3.4 'logs' action); an older tracker answers 'Unknown action', then the tool falls back to one request per reelasync function getLogs(list,max){if(!LV.noBulk&&list.length>1){const ch=[];for(let i=0;i<list.length;i+=25)ch.push(list.slice(i,i+25));
+// many logs in one request (tracker v3.4 'logs' action); an older tracker answers 'Unknown action', then the tool falls back to one request per reel
+async function getLogs(list,max){if(!LV.noBulk&&list.length>1){const ch=[];for(let i=0;i<list.length;i+=25)ch.push(list.slice(i,i+25));
   try{await Promise.all([0,1].map(async()=>{while(ch.length){const c=ch.shift();try{const j=await api({action:'logs',ids:c.map(s=>s.id).join(','),max});c.forEach(s=>{const l=j.logs&&j.logs[s.id];if(l)keepLog(s,l,max);else LV.lerr[s.id]='No log came back for this reel'})}
     catch(e){if(/unknown action/i.test(e.message)){LV.noBulk=true;throw e}c.forEach(s=>LV.lerr[s.id]=e.message)}}}));return}catch(e){if(!LV.noBulk)return}}
  const q=[...list];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const s=q.shift();try{await getLog(s,max)}catch(e){LV.lerr[s.id]=e.message}}}))}
