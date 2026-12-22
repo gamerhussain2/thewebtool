@@ -460,7 +460,7 @@ function targetCsv(e,rows){
   const t=r.t!=null?new Date(r.t*60000):new Date(start+i*Math.max(1,TW.m||30)*60000);
   out.push([t.toISOString(),r.c,...['likes','comments','shares'].map(k=>totals[k]==null?'':Math.round(totals[k]*fraction)),'',''].map(escCsv).join(','));
  });
- return out.join('\\n');
+ return out.join('\n');
 }
 // CR-style live bot radar, calibrated on 7 real Content Rewards reviews (2 approved, 5 high bot risk).
 // Each signal gives a 0..1 strength; signals combine like independent alarms: risk = 1 - Π(1 - weight × strength).
