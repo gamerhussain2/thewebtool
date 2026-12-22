@@ -447,6 +447,21 @@ function tweak(e,g,o){o=o||{};const G=e.tot,out=[];
  let rows=out.filter(r=>r.base||!o.drop||r.v>0),cu=0;rows=rows.map((r,i)=>{cu+=r.v;return{...r,i:i+1,c:cu}});return rows}
 function logText(rows,style){return rows.map(r=>{const d=r.t!=null?fmtS(new Date(r.t*60000)):null;
  return style=='line'?[r.i,r.v].concat(d?[d]:[]).join(', '):[r.i].concat(d?[d]:[],['+'+r.v.toLocaleString('en-US'),'='+r.c.toLocaleString('en-US')]).join('\n')}).join('\n')}
+// Export a clearly labelled synthetic Live Reels-schema fixture for offline red-team comparison.
+function targetCsv(e,rows){
+ const last=e.rows&&e.rows.length?e.rows[e.rows.length-1]:{},total=e.tot||1,base=e.B||0;
+ const sourceTotal=k=>{const v=last[k];return v==null?null:Math.max(0,+v||0)};
+ const totals={likes:sourceTotal('lk'),comments:sourceTotal('cm'),shares:sourceTotal('sh')};
+ const escCsv=v=>v==null?'':String(v).replace(/"/g,'""');
+ const start=Date.now()-Math.max(1,rows.length-1)*Math.max(1,TW.m||30)*60000;
+ const out=['time,views,likes,comments,shares,saves,reach'];
+ rows.forEach((r,i)=>{
+  const fraction=clip((r.c-(rows[0].base?base:0))/total,0,1);
+  const t=r.t!=null?new Date(r.t*60000):new Date(start+i*Math.max(1,TW.m||30)*60000);
+  out.push([t.toISOString(),r.c,...['likes','comments','shares'].map(k=>totals[k]==null?'':Math.round(totals[k]*fraction)),'',''].map(escCsv).join(','));
+ });
+ return out.join('\n');
+}
 // CR-style live bot radar, calibrated on 7 real Content Rewards reviews (2 approved, 5 high bot risk).
 // Each signal gives a 0..1 strength; signals combine like independent alarms: risk = 1 - Π(1 - weight × strength).
 function radar(pts,opt){opt=opt||{};
@@ -859,13 +874,14 @@ function renderTarget(){const e=window._exr;if(!e||!$('tsec'))return;const nm=NM
  <div class="tw"><table><thead><tr><th class="n">Scan</th><th>Time</th>${keep?'<th class="n">Clipper +views</th>':''}<th class="n">Target +views</th>${keep?'<th class="n">Change</th>':''}<th class="n">Target total</th></tr></thead><tbody>
  ${tw.map(r=>{const d=r.o!=null?r.v-r.o:0;return`<tr><td class="n">${r.i}</td><td>${tm(r)}</td>${keep?`<td class="n">${r.o!=null?nf(r.o):''}</td>`:''}<td class="n">${nf(r.v)}</td>${keep?`<td class="n ${r.base||Math.abs(d)<1?'':d>0?'pos':'neg'}">${r.base?'starting count':(d>0?'+':d<0?'−':'')+nf(Math.abs(d))}</td>`:''}<td class="n">${nf(r.c)}</td></tr>`}).join('')}</tbody></table></div>
  <textarea id="tout" readonly spellcheck="false">${txt}</textarea>
- <div class="btns"><button class="b" id="tcopy">Copy target log</button><button class="b alt" id="tdl">Download .txt</button><span id="tst" style="color:var(--mut);font-size:13px"></span></div>
- <small>Synthetic reference built by this tool. It is not real view data; don’t present it as evidence.</small>`;
+ <div class="btns"><button class="b" id="tcopy">Copy target log</button><button class="b alt" id="tdl">Download .txt</button><button class="b" id="tcsv">Download Live Reels CSV</button><span id="tst" style="color:var(--mut);font-size:13px"></span></div>
+ <small>Synthetic red-team fixture. Views follow the selected preset; available source engagement totals are proportionally carried across the curve. Saves and reach are blank when no source readings exist. This is not verified tracker evidence.</small>`;
  $('tmode').value=keep?'keep':'even';$('tfmt').value=TW.fmt;
  $('tmode').onchange=()=>{TW.mode=$('tmode').value;renderTarget()};$('tm').onchange=()=>{TW.m=Math.min(720,Math.max(1,+$('tm').value||20));renderTarget()};
  $('tfmt').onchange=()=>{TW.fmt=$('tfmt').value;renderTarget()};$('tdrop').onchange=()=>{TW.drop=$('tdrop').checked;renderTarget()};
  $('tcopy').onclick=()=>{const t=$('tout');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>$('tst').textContent='Copied.',()=>{t.select();document.execCommand('copy');$('tst').textContent='Copied.'})};
- $('tdl').onclick=()=>dl(txt,'target_'+nm.replace(/ /g,'_')+'.txt','text/plain')}
+ $('tdl').onclick=()=>dl(txt,'target_'+nm.replace(/ /g,'_')+'.txt','text/plain');
+ $('tcsv').onclick=()=>{const csv=targetCsv(e,tw),sn=(sub()&&sub().name||'submission').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,48)||'submission',views=tw.length?tw[tw.length-1].c:0;dl(csv,'targetlog('+nm.replace(/\\s+/g,'_')+'_'+sn+'_'+views+')_SYNTHETIC.csv','text/csv;charset=utf-8')}}
 
 /* ---------- live reels (Google Sheet tracker: tracker.gs) ---------- */
 /* ---------- one judge for Live reels, the clipper tester and radar.gs ---------- */
