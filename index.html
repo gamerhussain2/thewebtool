@@ -463,7 +463,9 @@ function radar(pts,opt){opt=opt||{};
  // 2 dead stop: views reach 99% and stay flat, and the climb did not slow down before stopping
  let t99=P.find(p=>p.c>=C0+.99*G).t;const tail=(Te-t99)/span,g0=t99-T0,w2=Math.max(30,g0*.15);
  const before=g0>0?((at(t99)-at(t99-w2))/w2)/((at(t99)-C0)/g0):0;
- const stopS=blindIn(t99-w2,t99)>0?0:clip((tail-.1)/.3)*clip((before-.25)/.5)*(1-push);
+ //   A stop counts from 15% of the average speed just before it, in full from 65%. CR rejected four reels for botting after
+ //   they went flat; those were still at 19-36% (14ba7407, 14f307c4, 03f290d0, 32389f8a). Real reels we have were at 4-15%.
+ const stopS=blindIn(t99-w2,t99)>0?0:clip((tail-.1)/.3)*clip((before-.15)/.5)*(1-push);
  add('stop','Dead stop',stopS*clip((G-300)/1700),.8,before.toFixed(2)+' speed before stop · flat '+Math.round(tail*100)+'% of the time','Views climb at full speed, then stop dead and stay flat for '+dur2(Te-t99)+'. Organic reels slow down gradually before they level off.');
  // 3 no tail: almost nothing gained in the last third of tracking (only judged once tracking passes 5 days)
  const g3=(Fv-at(Te-span/3))/G;
@@ -1057,7 +1059,7 @@ $('tcsv').onclick=()=>{const L=cur==6&&TU?TU.log:window._tcsv;if(!L||!L.length){
  const nm=((TU?TU.sub.name:sub().name)||'clipper').replace(/[^\w.-]+/g,'_');dl(csvOf(L,null),(TU&&/^(reel|simulated|test)_/.test(nm)?nm:'test_'+nm)+'.csv','text/csv')};
 $('score').onclick=()=>{const t=$('paste').value;if(TU&&(t===TU.src||!t.trim()&&TU.src.length>=300000)){tuShow();return}if(isLogCsv(t)){tuLoad(t,'pasted log');return}tuDrop();$('tmsg2').textContent='';doScore()};
 // radar version: the built-in radar() (identical to radar.gs in the kit) or a radar.gs file loaded from this computer
-const RADAR_VER='v3.15',RADAR_KIT='v3.37',RVK='radar_file',RPK='radar_pick';let RVF=null;
+const RADAR_VER='v3.16',RADAR_KIT='v3.39',RVK='radar_file',RPK='radar_pick';let RVF=null;
 function rvParse(src,name){const i=src.indexOf('function radar('),j=i<0?-1:src.indexOf('function dur2',i);if(i<0)throw new Error('no radar() function in it. Pick the radar.gs file from the kit.');if(j<0)throw new Error('radar() was found, but not the dur2() function that ends it in radar.gs. Pick the full radar.gs file from the kit.');
  const k=src.indexOf('\n',j),code=src.slice(i,k<0?src.length:k+1),fn=new Function('"use strict";'+code+'\n;return radar;')();
  const t=fn([0,60,120,180,240,300,420,600,900].map((t,q)=>({t,c:[0,90,300,620,800,900,950,980,990][q]})),{step:false});if(!t||(!t.err&&(typeof t.score!='number'||!t.tier)))throw new Error('its radar() did not return a score.');
