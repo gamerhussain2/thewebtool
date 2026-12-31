@@ -489,13 +489,15 @@ function radar(pts,opt){opt=opt||{};
   add('eng','Engagement',gate*(.06-er)/.05*clip((Fv-500)/1000),.75,(er*100).toFixed(1)+'%'+(gate<1&&er<.06?' (views curve looks natural, counted at '+Math.round(gate*100)+'%)':''),'Engagement is only '+(er*100).toFixed(2)+'% of views'+(Fv>=2000&&er<.002?', under the 0.2% minimum':'')+'. Bought views rarely come with likes, comments and shares.'+(gate<1&&er<.06?' The views curve itself looks natural, so this counts for less (CR approved smooth clips with low engagement).':''))}
  // 5b steady climb: views spread almost evenly over 8+ hours from posting, with no first push and no quiet hours.
  //   All 8 reels CR rejected in Dec 2026 have it (growth over 8-19 h, hourly swing 47% or less). Real reels CR kept get most views in 1-3 h, or swing 70%+.
- //   Grows with age (nothing before 6 h, full from 18 h): CR let these same reels through in their first hours. Growth over 36 h+ is left alone (slow real climbs).
+ //   Follows CR's timing: nothing before 12 h, Medium from about 17 h, High from about 27 h. CR approved these reels first and rejected them at 19-55 h;
+ //   two were still approved at 25 h (30 Dec) and rejected by 37 h. Growth over 36 h+ is left alone (slow real climbs).
  //   Guard for real reels: when Instagram's reach is known and healthy (45%+ of views; real reels we have are at 49-91%, the rejected ones at 1.3% or less) this never counts.
  //   Without a reach number (pasted logs, TikTok) it counts half, so on its own it stops at Medium.
  const rcL=((opt.series||{}).reach||[]).filter(x=>x&&x.c!=null).sort((a,b)=>a.t-b.t).pop(),rcS=rcL?rcL.c/Math.max(1,Fv):null,rcG=rcS==null?.5:clip((.45-rcS)/.25);
- let clS=0,clV='—';{const a5=P.find(p=>p.c>=C0+.05*G).t,b5=P.find(p=>p.c>=C0+.95*G).t,win=b5-a5;
+ //   Up to 25 h it only tops the other shape signals up to Medium, it does not stack on them (stacking gave High up to 11 h before CR rejected).
+ const clO=1-S.filter(x=>x.k!='eng').reduce((p,x)=>p*(1-x.w*x.s),1);let clS=0,clV='—';{const a5=P.find(p=>p.c>=C0+.05*G).t,b5=P.find(p=>p.c>=C0+.95*G).t,win=b5-a5;
   if(win>=300&&a5-T0<=180&&blindIn(a5,b5)==0){const nb=Math.round(win/60),r=[];for(let i=0;i<nb;i++)r.push(at(a5+win*(i+1)/nb)-at(a5+win*i/nb));const mu=mean(r),cv=mu>0?Math.sqrt(mean(r.map(x=>(x-mu)**2)))/mu:9;
-   clS=clip((.7-cv)/.15)*clip((win-300)/150)*clip((3600-win)/1440)*clip((span-360)/720)*clip((G-1500)/1500)*rcG;clV='hourly swing '+Math.round(cv*100)+'% over '+dur2(win)}}
+   clS=clip((.7-cv)/.15)*clip((win-300)/150)*clip((3600-win)/1440)*Math.max(.6*clip((span-720)/360)*clip(1-clO/.4),clip((span-1500)/210))*clip((G-1500)/1500)*rcG;clV='hourly swing '+Math.round(cv*100)+'% over '+dur2(win)}}
  add('climb','Steady climb',clS,.7,clV,'Views came in at a nearly steady pace ('+clV+'), with no first push from Instagram. Reels that CR kept got most of their views in the first few hours or had clear busy and quiet hours.');
  // 6 lockstep + engagement falling behind (needs likes/comments/shares over time)
  if(opt.series){let best=0,lag=0,nm='';['likes','comments','shares'].forEach(k=>{const s=(opt.series[k]||[]).filter(p=>p.c!=null).sort((a,b)=>a.t-b.t);if(s.length<5)return;const e0=s[0].c,eF=s[s.length-1].c;if(eF-e0<10)return;
@@ -1069,7 +1071,7 @@ $('tcsv').onclick=()=>{const L=cur==6&&TU?TU.log:window._tcsv;if(!L||!L.length){
  const nm=((TU?TU.sub.name:sub().name)||'clipper').replace(/[^\w.-]+/g,'_');dl(csvOf(L,null),(TU&&/^(reel|simulated|test)_/.test(nm)?nm:'test_'+nm)+'.csv','text/csv')};
 $('score').onclick=()=>{const t=$('paste').value;if(TU&&(t===TU.src||!t.trim()&&TU.src.length>=300000)){tuShow();return}if(isLogCsv(t)){tuLoad(t,'pasted log');return}tuDrop();$('tmsg2').textContent='';doScore()};
 // radar version: the built-in radar() (identical to radar.gs in the kit) or a radar.gs file loaded from this computer
-const RADAR_VER='v3.17',RADAR_KIT='v3.41',RVK='radar_file',RPK='radar_pick';let RVF=null;
+const RADAR_VER='v3.18',RADAR_KIT='v3.42',RVK='radar_file',RPK='radar_pick';let RVF=null;
 function rvParse(src,name){const i=src.indexOf('function radar('),j=i<0?-1:src.indexOf('function dur2',i);if(i<0)throw new Error('no radar() function in it. Pick the radar.gs file from the kit.');if(j<0)throw new Error('radar() was found, but not the dur2() function that ends it in radar.gs. Pick the full radar.gs file from the kit.');
  const k=src.indexOf('\n',j),code=src.slice(i,k<0?src.length:k+1),fn=new Function('"use strict";'+code+'\n;return radar;')();
  const t=fn([0,60,120,180,240,300,420,600,900].map((t,q)=>({t,c:[0,90,300,620,800,900,950,980,990][q]})),{step:false});if(!t||(!t.err&&(typeof t.score!='number'||!t.tier)))throw new Error('its radar() did not return a score.');
