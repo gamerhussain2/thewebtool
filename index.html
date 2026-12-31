@@ -487,6 +487,16 @@ function radar(pts,opt){opt=opt||{};
  //   CR approved kgcteam (0.3%) and aljayjoe (2.5%) whose curves were smooth, but flagged jadeabanto (0.1%) and pulk1m (1.3%) whose curves were uneven.
  if(opt.eng){const er=((opt.eng.l||0)+(opt.eng.c||0)+(opt.eng.s||0))/Fv,shape=1-S.reduce((p,x)=>p*(1-x.w*x.s*(x.k=='tail'?1-push:1)),1),gate=Math.max(clip(shape/.35),Fv>=2000&&er<.002?1:0);
   add('eng','Engagement',gate*(.06-er)/.05*clip((Fv-500)/1000),.75,(er*100).toFixed(1)+'%'+(gate<1&&er<.06?' (views curve looks natural, counted at '+Math.round(gate*100)+'%)':''),'Engagement is only '+(er*100).toFixed(2)+'% of views'+(Fv>=2000&&er<.002?', under the 0.2% minimum':'')+'. Bought views rarely come with likes, comments and shares.'+(gate<1&&er<.06?' The views curve itself looks natural, so this counts for less (CR approved smooth clips with low engagement).':''))}
+ // 5b steady climb: views spread almost evenly over 8+ hours from posting, with no first push and no quiet hours.
+ //   All 8 reels CR rejected in Dec 2026 have it (growth over 8-19 h, hourly swing 47% or less). Real reels CR kept get most views in 1-3 h, or swing 70%+.
+ //   Grows with age (nothing before 6 h, full from 18 h): CR let these same reels through in their first hours. Growth over 36 h+ is left alone (slow real climbs).
+ //   Guard for real reels: when Instagram's reach is known and healthy (45%+ of views; real reels we have are at 49-91%, the rejected ones at 1.3% or less) this never counts.
+ //   Without a reach number (pasted logs, TikTok) it counts half, so on its own it stops at Medium.
+ const rcL=((opt.series||{}).reach||[]).filter(x=>x&&x.c!=null).sort((a,b)=>a.t-b.t).pop(),rcS=rcL?rcL.c/Math.max(1,Fv):null,rcG=rcS==null?.5:clip((.45-rcS)/.25);
+ let clS=0,clV='—';{const a5=P.find(p=>p.c>=C0+.05*G).t,b5=P.find(p=>p.c>=C0+.95*G).t,win=b5-a5;
+  if(win>=300&&a5-T0<=180&&blindIn(a5,b5)==0){const nb=Math.round(win/60),r=[];for(let i=0;i<nb;i++)r.push(at(a5+win*(i+1)/nb)-at(a5+win*i/nb));const mu=mean(r),cv=mu>0?Math.sqrt(mean(r.map(x=>(x-mu)**2)))/mu:9;
+   clS=clip((.7-cv)/.15)*clip((win-300)/150)*clip((3600-win)/1440)*clip((span-360)/720)*clip((G-1500)/1500)*rcG;clV='hourly swing '+Math.round(cv*100)+'% over '+dur2(win)}}
+ add('climb','Steady climb',clS,.7,clV,'Views came in at a nearly steady pace ('+clV+'), with no first push from Instagram. Reels that CR kept got most of their views in the first few hours or had clear busy and quiet hours.');
  // 6 lockstep + engagement falling behind (needs likes/comments/shares over time)
  if(opt.series){let best=0,lag=0,nm='';['likes','comments','shares'].forEach(k=>{const s=(opt.series[k]||[]).filter(p=>p.c!=null).sort((a,b)=>a.t-b.t);if(s.length<5)return;const e0=s[0].c,eF=s[s.length-1].c;if(eF-e0<10)return;
    const ea=t=>{if(t<=s[0].t)return e0;if(t>=s[s.length-1].t)return eF;let j=1;while(s[j].t<t)j++;const a=s[j-1],b=s[j];return a.c+(b.c-a.c)*(t-a.t)/(b.t-a.t)};
@@ -544,7 +554,7 @@ function radar(pts,opt){opt=opt||{};
   // CR's orange (Medium) line names what looked off and adds "not confirmed as bot activity"; green (Low) says "Worth a closer look"
   if(tier=='Medium'){const top=S.filter(x=>x.s*x.w>=.12).sort((a,b)=>b.s*b.w-a.s*a.w)[0];return((d&&d.s>=.5)||(top&&/^(eng|dry|lag|lock|steady)$/.test(top.k))?'Likes have been out of step with views':top&&top.k=='even'?'Views grew at an unnaturally even speed':'Views grew unevenly at times')+', not confirmed as bot activity'}return'Worth a closer look before you decide'})(),main:(()=>{const top=S.filter(x=>x.s*x.w>=.12).sort((a,b)=>b.s*b.w-a.s*a.w)[0];return top?top.label:''})()}}
 // reason phrases in Content Rewards' style ("Likes have been out of step with views, strong signs of bot activity")
-const RPH={dry:'Likes have been out of step with views',stop:'Views stopped growing all at once',burst:'Views arrived in a sudden burst',burstq:'Views jumped suddenly after a quiet start',tail:'Views have not kept trickling in after the peak',batch:'Views have been arriving in batches',eng:'Very low engagement for the number of views',even:'Views grew at an unnaturally even speed',lock:'Likes, comments and shares have moved in lockstep with views',steady:'Engagement has stayed unnaturally constant',lag:'Views kept growing after engagement stopped',drop:'Likes, comments, shares or views went down'};
+const RPH={dry:'Likes have been out of step with views',stop:'Views stopped growing all at once',burst:'Views arrived in a sudden burst',burstq:'Views jumped suddenly after a quiet start',tail:'Views have not kept trickling in after the peak',batch:'Views have been arriving in batches',eng:'Very low engagement for the number of views',even:'Views grew at an unnaturally even speed',climb:'Views climbed at a steady pace with no first push',lock:'Likes, comments and shares have moved in lockstep with views',steady:'Engagement has stayed unnaturally constant',lag:'Views kept growing after engagement stopped',drop:'Likes, comments, shares or views went down'};
 function dur2(m){return m<120?Math.round(m)+' min':m<2880?(m/60).toFixed(m<600?1:0)+' h':(m/1440).toFixed(1)+' days'}
 // custom presets: a saved graph becomes a 13-point shape (share of views at each twelfth of its growth time)
 function shapeOf(e){const out=[];for(let k=0;k<=12;k++)out.push(Math.round(10000*Math.min(1,e.at(k/12))));for(let k=1;k<=12;k++)out[k]=Math.max(out[k],out[k-1]);out[12]=Math.max(out[12],1);return out}
@@ -875,7 +885,7 @@ function crPrep(log, lastCheck) {
     rows.forEach((r, i) => { const v = r.v[1]; if (v == null) return; if (pv === null || v > pv || i === rows.length - 1) { pts.push({ t: r.t, c: Math.max(v, pv || 0) }); pv = Math.max(v, pv || 0); } });
     const ser = k => rows.filter(r => r.v[k] != null).map(r => ({ t: r.t, c: r.v[k] }));
     const L = rows.length ? rows[rows.length - 1].v : [];
-    return { pts, rows, series: { likes: ser(2), comments: ser(3), shares: ser(4), views: ser(1) }, last: L };
+    return { pts, rows, series: { likes: ser(2), comments: ser(3), shares: ser(4), views: ser(1), reach: ser(6) }, last: L };
   }
 // = radar.gs RADAR.judge: engagement from the last reading, missing readings carried forward, straight lines between readings (step:false).
 // The 6 h wait is applied by the caller. rf = which radar() to run (built-in or a loaded radar.gs); eng0 = engagement typed by hand (pasted logs only).
@@ -900,7 +910,7 @@ function api(p){if(!LV.url)return Promise.reject(new Error('Connect the tracker 
 function logRows(log){let pv=null;const out=[];log.forEach(a=>{const t=Date.parse(a[0])/60000,v=a[1];if(v==null||isNaN(t))return;if(pv===null){out.push({i:1,v,t,c:v});pv=v;return}if(v<=pv)return;out.push({i:out.length+1,v:v-pv,t,c:v});pv=v});return out}
 function engOf(sub){if(sub.sim&&LV.logs[sub.id]){const L=LV.logs[sub.id],l=L[L.length-1];if(l){sub.views=l[1];sub.likes=l[2];sub.comments=l[3];sub.shares=l[4];sub.saves=l[5];sub.reach=l[6]}}
  return sub.likes!=null||sub.comments!=null||sub.shares!=null?{l:sub.likes||0,c:sub.comments||0,s:sub.shares||0}:null}
-const serOf=log=>({views:log.map(a=>({t:Date.parse(a[0])/60000,c:a[1]})),likes:log.map(a=>({t:Date.parse(a[0])/60000,c:a[2]})),comments:log.map(a=>({t:Date.parse(a[0])/60000,c:a[3]})),shares:log.map(a=>({t:Date.parse(a[0])/60000,c:a[4]}))});
+const serOf=log=>({reach:log.map(a=>({t:Date.parse(a[0])/60000,c:a[6]==null?null:a[6]})),views:log.map(a=>({t:Date.parse(a[0])/60000,c:a[1]})),likes:log.map(a=>({t:Date.parse(a[0])/60000,c:a[2]})),comments:log.map(a=>({t:Date.parse(a[0])/60000,c:a[3]})),shares:log.map(a=>({t:Date.parse(a[0])/60000,c:a[4]}))});
 function extRows(rw,s){const lc=s&&s.lastCheck?Date.parse(s.lastCheck)/60000:null;if(rw.length&&lc&&lc>rw[rw.length-1].t+1)return rw.concat([{i:rw.length+1,v:0,t:lc,c:rw[rw.length-1].c}]);return rw}
 // the list badge waits like the review card: 9 view changes and 6 h of readings (radar.gs starts at 5 changes + 6 h)
 function judge(sub,log){engOf(sub);const R=crJudge(log,sub&&sub.lastCheck);return R.err||R.span<LIVE_MIN_SPAN||nChg(extRows(logRows(log),sub))<9?{wait:1,n:R.n||0}:isTT(sub)&&R.locked?{...R,locked:false,lockWhy:''}:R}
@@ -1059,7 +1069,7 @@ $('tcsv').onclick=()=>{const L=cur==6&&TU?TU.log:window._tcsv;if(!L||!L.length){
  const nm=((TU?TU.sub.name:sub().name)||'clipper').replace(/[^\w.-]+/g,'_');dl(csvOf(L,null),(TU&&/^(reel|simulated|test)_/.test(nm)?nm:'test_'+nm)+'.csv','text/csv')};
 $('score').onclick=()=>{const t=$('paste').value;if(TU&&(t===TU.src||!t.trim()&&TU.src.length>=300000)){tuShow();return}if(isLogCsv(t)){tuLoad(t,'pasted log');return}tuDrop();$('tmsg2').textContent='';doScore()};
 // radar version: the built-in radar() (identical to radar.gs in the kit) or a radar.gs file loaded from this computer
-const RADAR_VER='v3.16',RADAR_KIT='v3.39',RVK='radar_file',RPK='radar_pick';let RVF=null;
+const RADAR_VER='v3.17',RADAR_KIT='v3.41',RVK='radar_file',RPK='radar_pick';let RVF=null;
 function rvParse(src,name){const i=src.indexOf('function radar('),j=i<0?-1:src.indexOf('function dur2',i);if(i<0)throw new Error('no radar() function in it. Pick the radar.gs file from the kit.');if(j<0)throw new Error('radar() was found, but not the dur2() function that ends it in radar.gs. Pick the full radar.gs file from the kit.');
  const k=src.indexOf('\n',j),code=src.slice(i,k<0?src.length:k+1),fn=new Function('"use strict";'+code+'\n;return radar;')();
  const t=fn([0,60,120,180,240,300,420,600,900].map((t,q)=>({t,c:[0,90,300,620,800,900,950,980,990][q]})),{step:false});if(!t||(!t.err&&(typeof t.score!='number'||!t.tier)))throw new Error('its radar() did not return a score.');
